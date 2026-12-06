@@ -44,7 +44,7 @@ public sealed class JobUiHost(PrintWorkflowJobUISession session, string pendingD
             }
 
             VirtualPrinterInstaller.Diag("JobUI: no tray running, saving from this instance. " + PendingSaveStore.TakeNote(claimed.Path));
-            var local = await SaveCoordinator.SaveAsync(new SaveFilePrompter(ui, () => null), title, claimed, CancellationToken.None)
+            var local = await SaveCoordinator.SaveAsync(new SaveFilePrompter(ui, () => null), title, claimed, CancellationToken.None, new WindowProgressPresenter(ui))
                 .ConfigureAwait(false);
             VirtualPrinterInstaller.Diag("JobUI: " + Describe(local));
         }

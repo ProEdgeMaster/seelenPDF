@@ -79,7 +79,7 @@
   <data name="KeywordsBox.Header" xml:space="preserve"><value>Keywords</value></data>
   <data name="KeywordsBox.PlaceholderText" xml:space="preserve"><value>separated by commas</value></data>
   <data name="LanguageCombo.Header" xml:space="preserve"><value>Document language</value></data>
-  <data name="LanguageBox.Header" xml:space="preserve"><value>Language code (BCP 47)</value></data>
+  <data name="LanguageBox.Header" xml:space="preserve"><value>Language code (e.g. pt-PT)</value></data>
   <data name="LanguageBox.PlaceholderText" xml:space="preserve"><value>e.g. pt-PT</value></data>
   <data name="PdfUaHint.Text" xml:space="preserve"><value>The language and the title help screen readers. The PDF is not tagged, so it does not meet PDF/UA.</value></data>
   <data name="LangAuto" xml:space="preserve"><value>Automatic ({0})</value></data>
@@ -92,7 +92,7 @@
   <data name="DetailsSecDescription.Text" xml:space="preserve"><value>Description and authorship</value></data>
   <data name="DetailsTitle.Header" xml:space="preserve"><value>Title</value></data>
   <data name="DetailsLang.Header" xml:space="preserve"><value>Document language</value></data>
-  <data name="DetailsLangCode.Header" xml:space="preserve"><value>Language code (BCP 47)</value></data>
+  <data name="DetailsLangCode.Header" xml:space="preserve"><value>Language code (e.g. pt-PT)</value></data>
   <data name="DetailsLangCode.PlaceholderText" xml:space="preserve"><value>e.g. pt-PT</value></data>
   <data name="DetailsSubject.Header" xml:space="preserve"><value>Subject</value></data>
   <data name="DetailsAuthor.Header" xml:space="preserve"><value>Author</value></data>
@@ -102,4 +102,177 @@
   <data name="DetailsContinue.Content" xml:space="preserve"><value>Continue</value></data>
   <data name="DetailsCancel.Content" xml:space="preserve"><value>Cancel</value></data>
   <data name="MetadataExpander.Header" xml:space="preserve"><value>Metadata fields</value></data>
+  <data name="ProgressWindowTitle" xml:space="preserve"><value>Processing document</value></data>
+  <data name="ProgressHeading.Text" xml:space="preserve"><value>Processing document</value></data>
+  <data name="ProgressStageFormat" xml:space="preserve"><value>Stage {0} of {1} · {2}</value></data>
+  <data name="ProgressStageReceiving" xml:space="preserve"><value>Receiving document</value></data>
+  <data name="ProgressStageConverting" xml:space="preserve"><value>Converting to PDF</value></data>
+  <data name="ProgressStageArchiving" xml:space="preserve"><value>Archiving as PDF/A</value></data>
+  <data name="ProgressStageMetadata" xml:space="preserve"><value>Applying metadata</value></data>
+  <data name="ProgressBar.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Document processing progress</value></data>
+  <data name="ProgressCancel.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ProgressWaitHint.Text" xml:space="preserve"><value>Please wait…</value></data>
+  <data name="DetailsPdfA.Content" xml:space="preserve"><value>Archive as PDF/A</value></data>
+  <data name="ManagedByOrgBanner.Message" xml:space="preserve"><value>Some settings are managed by your organization.</value></data>
+  <data name="ProfilesWindowTitle" xml:space="preserve"><value>Profile Options</value></data>
+  <data name="ProfilesHeading.Text" xml:space="preserve"><value>Profile Options</value></data>
+  <data name="ProfileLabel.Text" xml:space="preserve"><value>Profile:</value></data>
+  <data name="ProfileRenameBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Rename profile</value></data>
+  <data name="ProfileRenameBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Rename profile</value></data>
+  <data name="ProfileNewBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>New profile</value></data>
+  <data name="ProfileNewBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New profile</value></data>
+  <data name="ProfileDeleteBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Delete profile</value></data>
+  <data name="ProfileDeleteBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Delete profile</value></data>
+  <data name="ProfileNewTitle" xml:space="preserve"><value>New profile</value></data>
+  <data name="ProfileNewDefault" xml:space="preserve"><value>Custom Profile</value></data>
+  <data name="ProfileRenameTitle" xml:space="preserve"><value>Rename profile</value></data>
+  <data name="OpenProfilesBtn.Content" xml:space="preserve"><value>Profile Options…</value></data>
+  <data name="DetailsProfile.Header" xml:space="preserve"><value>Profile</value></data>
+  <data name="NavDocument.Content" xml:space="preserve"><value>Document</value></data>
+  <data name="NavSave.Content" xml:space="preserve"><value>Save</value></data>
+  <data name="NavAutoSave.Content" xml:space="preserve"><value>Auto-save</value></data>
+  <data name="NavPdf.Content" xml:space="preserve"><value>PDF</value></data>
+  <data name="ProfDocHeading.Text" xml:space="preserve"><value>Title and Author Templates</value></data>
+  <data name="ProfDocApplyMetadata.Content" xml:space="preserve"><value>Apply document metadata and language</value></data>
+  <data name="ProfDocTitle.Header" xml:space="preserve"><value>Title:</value></data>
+  <data name="ProfDocAuthor.Header" xml:space="preserve"><value>Author:</value></data>
+  <data name="AddTokenCombo.PlaceholderText" xml:space="preserve"><value>Add Token</value></data>
+  <data name="PreviewBox.Header" xml:space="preserve"><value>Preview:</value></data>
+  <data name="SamplePrintJobTitle" xml:space="preserve"><value>Print Job Title</value></data>
+  <data name="ProfSaveHeading.Text" xml:space="preserve"><value>Save</value></data>
+  <data name="ProfSaveShowProgress.Content" xml:space="preserve"><value>Show progress while converting</value></data>
+  <data name="ProfSaveOpenViewer.Content" xml:space="preserve"><value>Open with default viewer after conversion</value></data>
+  <data name="ProfSaveSkipDetails.Content" xml:space="preserve"><value>Skip details window (go directly to Save)</value></data>
+  <data name="ProfSaveFileSection.Text" xml:space="preserve"><value>File Name</value></data>
+  <data name="ProfSaveFileTemplate.Header" xml:space="preserve"><value>File name template:</value></data>
+  <data name="ProfSaveFolderSection.Text" xml:space="preserve"><value>Save Dialog Folder</value></data>
+  <data name="ProfSaveUseDefaultFolder.Content" xml:space="preserve"><value>Set default output folder</value></data>
+  <data name="ProfFolderPath.Header" xml:space="preserve"><value>Folder template:</value></data>
+  <data name="ProfAutoSaveHeading.Text" xml:space="preserve"><value>Auto-save</value></data>
+  <data name="ProfAutoSaveEnable.Content" xml:space="preserve"><value>Enable automatic saving</value></data>
+  <data name="ProfAutoSaveUnique.Content" xml:space="preserve"><value>Use unique filenames only (do not overwrite existing files)</value></data>
+  <data name="ProfAutoSaveFolder.Header" xml:space="preserve"><value>Target folder:</value></data>
+  <data name="ProfPdfHeading.Text" xml:space="preserve"><value>PDF</value></data>
+  <data name="ProfPdfPhase2Hint.Text" xml:space="preserve"><value>Additional PDF General and AES Security tabs will be added in Phase 2.</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>Open Seelen Print</value></data>
+  <data name="TrayShowLast" xml:space="preserve"><value>Show last saved PDF</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>Exit</value></data>
+  <data name="ProfBrowseFolderBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Browse folder</value></data>
+  <data name="ProfBrowseFolderBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Browse folder</value></data>
+  <data name="ProfDocTitlePreview.Header" xml:space="preserve"><value>Preview:</value></data>
+  <data name="ProfDocTitlePreview.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Title preview</value></data>
+  <data name="ProfDocAuthorPreview.Header" xml:space="preserve"><value>Preview:</value></data>
+  <data name="ProfDocAuthorPreview.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Author preview</value></data>
+  <data name="ProfSaveFilePreview.Header" xml:space="preserve"><value>Preview:</value></data>
+  <data name="ProfSaveFilePreview.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>File name preview</value></data>
+  <data name="ProfSaveFolderPreview.Header" xml:space="preserve"><value>Preview:</value></data>
+  <data name="ProfSaveFolderPreview.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Save folder preview</value></data>
+  <data name="ProfAutoSavePreview.Header" xml:space="preserve"><value>Preview:</value></data>
+  <data name="ProfAutoSavePreview.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Auto-save folder preview</value></data>
+  <data name="ProfileDeleteTitle" xml:space="preserve"><value>Delete profile?</value></data>
+  <data name="ProfileDeleteBody" xml:space="preserve"><value>Are you sure you want to delete the profile "{0}"?</value></data>
+  <data name="ProfileDeleteConfirm" xml:space="preserve"><value>Delete</value></data>
+  <data name="ProfErrAutoSaveFolder" xml:space="preserve"><value>Error: enter a target folder for automatic saving.</value></data>
+  <data name="ProfErrInvalidFolder" xml:space="preserve"><value>Error: the folder template is invalid or contains disallowed path segments.</value></data>
+  <data name="ProgressStageOcr" xml:space="preserve"><value>Applying OCR</value></data>
+  <data name="NavOcr.Content" xml:space="preserve"><value>OCR</value></data>
+  <data name="ProfArchivalExpander.Header" xml:space="preserve"><value>Archival metadata (ISO 15489)</value></data>
+  <data name="ProfArchClass.Header" xml:space="preserve"><value>Classification code</value></data>
+  <data name="ProfArchUnit.Header" xml:space="preserve"><value>Organizational unit</value></data>
+  <data name="ProfArchProcess.Header" xml:space="preserve"><value>Process / registry number</value></data>
+  <data name="ProfArchType.Header" xml:space="preserve"><value>Document type</value></data>
+  <data name="ProfAutoSaveSidecar.Content" xml:space="preserve"><value>Emit OAIS ingestion sidecar (.metadata.json with SHA-256)</value></data>
+  <data name="ProfPdfTabGeneral.Header" xml:space="preserve"><value>General</value></data>
+  <data name="ProfPdfTabSecurity.Header" xml:space="preserve"><value>Security</value></data>
+  <data name="ProfSecPdfAConflict.Message" xml:space="preserve"><value>ISO 19005 (PDF/A) prohibits password encryption. Disable PDF/A to configure encryption.</value></data>
+  <data name="ProfSecEncrypt.Content" xml:space="preserve"><value>Encrypt PDF document to protect its contents</value></data>
+  <data name="ProfSecRequireOpenPwd.Content" xml:space="preserve"><value>Require a password to open the PDF document</value></data>
+  <data name="ProfSecUserPwd.Header" xml:space="preserve"><value>Open password</value></data>
+  <data name="ProfSecOwnerPwd.Header" xml:space="preserve"><value>Permissions (owner) password</value></data>
+  <data name="ProfSecLevel.Header" xml:space="preserve"><value>Encryption level</value></data>
+  <data name="ProfSecPermissions.Text" xml:space="preserve"><value>User permissions</value></data>
+  <data name="ProfSecAllowCopy.Content" xml:space="preserve"><value>Copy document content</value></data>
+  <data name="ProfSecAllowPrint.Content" xml:space="preserve"><value>Print document</value></data>
+  <data name="ProfSecRestrictLowQ.Content" xml:space="preserve"><value>Restrict to low quality</value></data>
+  <data name="ProfSecAllowScreen.Content" xml:space="preserve"><value>Use a screen reader</value></data>
+  <data name="ProfSecAllowEdit.Content" xml:space="preserve"><value>Edit document</value></data>
+  <data name="ProfSecAllowComments.Content" xml:space="preserve"><value>Edit comments</value></data>
+  <data name="ProfSecAllowForms.Content" xml:space="preserve"><value>Fill in forms</value></data>
+  <data name="ProfSecAllowAssembly.Content" xml:space="preserve"><value>Edit assembly</value></data>
+  <data name="ProfOcrHeading.Text" xml:space="preserve"><value>Automatic OCR</value></data>
+  <data name="ProfOcrEnable.Content" xml:space="preserve"><value>Enable automatic OCR</value></data>
+  <data name="ProfOcrSkipText.Content" xml:space="preserve"><value>Skip pages that already contain selectable text</value></data>
+  <data name="ProfOcrLang.Header" xml:space="preserve"><value>OCR language code (e.g. pt-PT; empty = follow document/Windows)</value></data>
+  <data name="ProfOcrHint.Text" xml:space="preserve"><value>Adds an invisible searchable text layer to scanned pages for all generated PDFs. When PDF/A conversion is enabled, OCR runs automatically before PDF/A archival.</value></data>
+  <data name="ProfPdfColorModel.Header" xml:space="preserve"><value>Color model</value></data>
+  <data name="ProfPdfColorGray" xml:space="preserve"><value>Grayscale</value></data>
+  <data name="SecAppPreferences.Text" xml:space="preserve"><value>Application Preferences</value></data>
+  <data name="SecAppearanceSub.Text" xml:space="preserve"><value>Appearance &amp; Behavior</value></data>
+  <data name="AppThemeCombo.Header" xml:space="preserve"><value>Application theme</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>Follow Windows</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="UiLanguageCombo.Header" xml:space="preserve"><value>Interface language</value></data>
+  <data name="UiLangSystem" xml:space="preserve"><value>Follow Windows</value></data>
+  <data name="UiLanguageRestartHint.Text" xml:space="preserve"><value>Interface language changes take effect after restarting the application.</value></data>
+  <data name="AlwaysOnTopLabel.Text" xml:space="preserve"><value>Keep working windows above all other windows</value></data>
+  <data name="AlwaysOnTopToggle.AutomationProperties.Name" xml:space="preserve"><value>Keep working windows above all other windows</value></data>
+  <data name="SecLoggingSub.Text" xml:space="preserve"><value>Logging &amp; Log Rotation</value></data>
+  <data name="LogLevelCombo.Header" xml:space="preserve"><value>Minimum log level</value></data>
+  <data name="LogMaxSizeCombo.Header" xml:space="preserve"><value>Maximum file size</value></data>
+  <data name="LogMaxArchivesCombo.Header" xml:space="preserve"><value>Maximum archive count</value></data>
+  <data name="SecPrintersListSub.Text" xml:space="preserve"><value>Installed printers and default profile</value></data>
+  <data name="RemovePrinterRowBtn.Content" xml:space="preserve"><value>Remove</value></data>
+  <data name="SecAddPrinterSub.Text" xml:space="preserve"><value>Add new virtual printer</value></data>
+  <data name="NewPrinterNameBox.Header" xml:space="preserve"><value>Printer name</value></data>
+  <data name="NewPrinterNameBox.PlaceholderText" xml:space="preserve"><value>e.g. Seelen Print - Archive</value></data>
+  <data name="NewPrinterProfileCombo.Header" xml:space="preserve"><value>Default profile</value></data>
+  <data name="AddPrinterButton.Content" xml:space="preserve"><value>Add printer</value></data>
+  <data name="ErrPrinterNameEmpty" xml:space="preserve"><value>Enter a name for the new virtual printer.</value></data>
+  <data name="HubWindowTitle" xml:space="preserve"><value>Seelen Print</value></data>
+  <data name="HubTitleBar.Text" xml:space="preserve"><value>Seelen Print</value></data>
+  <data name="HubIntro.Text" xml:space="preserve"><value>Seelen Print lets you create, sign, and archive PDF documents from any application capable of printing:</value></data>
+  <data name="HubStep1.Text" xml:space="preserve"><value>1. Configure your profiles and preferences here;</value></data>
+  <data name="HubStep2.Text" xml:space="preserve"><value>2. Print any document to the 'Seelen Print' virtual printer;</value></data>
+  <data name="HubStep3.Text" xml:space="preserve"><value>3. Save your PDF, run OCR, or archive to PDF/A.</value></data>
+  <data name="HubPrinterReady" xml:space="preserve"><value>Virtual printer ready ({0} active queue).</value></data>
+  <data name="HubPrinterMissing" xml:space="preserve"><value>No virtual printer installed. Open "Application Options" to install one.</value></data>
+  <data name="HubAboutBtn.AutomationProperties.Name" xml:space="preserve"><value>About Seelen Print and system status</value></data>
+  <data name="HubAboutBtn.ToolTipService.ToolTip" xml:space="preserve"><value>About &amp; diagnostics</value></data>
+  <data name="HubHelpBtn.AutomationProperties.Name" xml:space="preserve"><value>Help and keyboard shortcuts</value></data>
+  <data name="HubHelpBtn.ToolTipService.ToolTip" xml:space="preserve"><value>Help</value></data>
+  <data name="HubAppOptionsText.Text" xml:space="preserve"><value>Application Options</value></data>
+  <data name="HubProfileOptionsText.Text" xml:space="preserve"><value>Profile Options</value></data>
+  <data name="HubAboutTitle" xml:space="preserve"><value>About Seelen Print</value></data>
+  <data name="HubAboutVersion" xml:space="preserve"><value>Installed version: {0}</value></data>
+  <data name="HubAboutGpoOn" xml:space="preserve"><value>Group Policy (GPO): Active (some settings are managed by your organization).</value></data>
+  <data name="HubAboutGpoOff" xml:space="preserve"><value>Group Policy (GPO): No policies applied.</value></data>
+  <data name="HubAboutSyslogOn" xml:space="preserve"><value>Syslog Audit (RFC 5424): Enabled ({0}:{1}).</value></data>
+  <data name="HubAboutSyslogOff" xml:space="preserve"><value>Syslog Audit (RFC 5424): Disabled.</value></data>
+  <data name="HubAboutLogPath" xml:space="preserve"><value>Diagnostics log file: {0}</value></data>
+  <data name="HubOpenLogsBtn" xml:space="preserve"><value>Open log folder</value></data>
+  <data name="HubHelpTitle" xml:space="preserve"><value>Quick Help</value></data>
+  <data name="HubHelpBody" xml:space="preserve"><value>• Application Options: configure theme, UI language, window behavior, log rotation, and virtual printers.&#x0A;• Profile Options: create profiles for PDF/A, automatic OCR, encryption, auto-save, and ISO 15489 metadata.&#x0A;• Settings shortcuts: Ctrl+Enter applies changes; Esc cancels or closes.</value></data>
+  <data name="CloseBtn" xml:space="preserve"><value>Close</value></data>
+  <data name="AppOptionsWindowTitle" xml:space="preserve"><value>Application Options — Seelen Print</value></data>
+  <data name="AppOptionsPageTitle.Text" xml:space="preserve"><value>Application Options</value></data>
+  <data name="SecVirtualPrinters.Text" xml:space="preserve"><value>Virtual Printers</value></data>
+  <data name="TrayHub" xml:space="preserve"><value>Open Welcome Hub</value></data>
+  <data name="SecSyslog.Text" xml:space="preserve"><value>SIEM / Syslog Audit (RFC 5424)</value></data>
+  <data name="SyslogEnabledLabel.Text" xml:space="preserve"><value>Send audit events to SIEM server</value></data>
+  <data name="SyslogEnabledToggle.AutomationProperties.Name" xml:space="preserve"><value>Send audit events to SIEM server</value></data>
+  <data name="SyslogHostBox.Header" xml:space="preserve"><value>Server address (IP or FQDN)</value></data>
+  <data name="SyslogHostBox.PlaceholderText" xml:space="preserve"><value>e.g. log360.domain.local</value></data>
+  <data name="SyslogPortBox.Header" xml:space="preserve"><value>Port</value></data>
+  <data name="SyslogUseTlsLabel.Text" xml:space="preserve"><value>Use TLS 1.2/1.3 (RFC 5425)</value></data>
+  <data name="SyslogUseTlsToggle.AutomationProperties.Name" xml:space="preserve"><value>Use TLS 1.2/1.3 (RFC 5425)</value></data>
+  <data name="TestSyslogBtn.Content" xml:space="preserve"><value>Test connection</value></data>
+  <data name="SyslogTesting" xml:space="preserve"><value>Testing connection…</value></data>
+  <data name="SyslogTestOk" xml:space="preserve"><value>Test event sent successfully.</value></data>
+  <data name="SyslogTestFail" xml:space="preserve"><value>Failed to reach the SIEM server.</value></data>
+  <data name="ErrSyslogHostEmpty" xml:space="preserve"><value>Enter the SIEM server address.</value></data>
+  <data name="ErrSyslogPortInvalid" xml:space="preserve"><value>The SIEM port must be a number between 1 and 65535.</value></data>
+  <data name="BusyProgressBar.AutomationProperties.Name" xml:space="preserve"><value>Processing request</value></data>
+  <data name="PrinterProfileAutomation" xml:space="preserve"><value>Default profile for {0}</value></data>
+  <data name="PrinterRemoveAutomation" xml:space="preserve"><value>Remove printer {0}</value></data>
 </root>

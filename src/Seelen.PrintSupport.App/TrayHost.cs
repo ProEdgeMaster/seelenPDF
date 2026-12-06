@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppNotifications;
 using Microsoft.Windows.AppNotifications.Builder;
+using Seelen.PrintSupport.Core.Diagnostics;
 using Seelen.PrintSupport.Core.Ipp;
 using Seelen.PrintSupport.Core.Ipp.Server;
 using Seelen.PrintSupport.Core.Settings;
@@ -19,7 +20,11 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
 {
     private readonly CancellationTokenSource _cts = new();
     private TrayIcon? _tray;
+    private IProgressPresenter? _progressPresenter;
     private SettingsWindow? _window;
+    private ProfilesWindow? _profilesWindow;
+    private AppOptionsWindow? _appOptionsWindow;
+    private HubWindow? _hubWindow;
     private SeelenIppServer? _ipp;
     private string? _lastSaved;
     private bool _exiting;
@@ -30,6 +35,9 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         _tray = new TrayIcon("Seelen Print");
         _tray.HasLastDocument = () => _lastSaved is not null && File.Exists(_lastSaved);
         _tray.OpenRequested += OpenSettings;
+        _tray.HubRequested += OpenHub;
+        _tray.ProfilesRequested += OpenProfiles;
+        _tray.AppOptionsRequested += OpenAppOptions;
         _tray.OpenFolderRequested += ShowLastSaved;
         _tray.ExitRequested += Exit;
 
@@ -40,18 +48,41 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         _prompter = prompter;
 
         StartIpp(prompter);
+        _progressPresenter = new WindowProgressPresenter(ui);
         _ = TrayLink.ServeAsync(async (title, pdf) =>
         {
+            if (_progressPresenter is not null)
+                await _progressPresenter.CloseAllAsync().ConfigureAwait(false);
             var note = PendingSaveStore.TakeNote(pdf.Path);
-            var outcome = await SaveCoordinator.SaveAsync(prompter, title, pdf, _cts.Token).ConfigureAwait(false);
+            var outcome = await SaveCoordinator.SaveAsync(prompter, title, pdf, _cts.Token, _progressPresenter).ConfigureAwait(false);
             if (outcome.Saved && outcome.Location is not null) OnSaved(outcome.Location, note);
             return outcome;
         }, _cts.Token);
         VirtualPrinterInstaller.Diag("Tray started");
-        if (showSettings) OpenSettings();
+        if (showSettings) OpenHub();
     }
 
     private ISaveLocationPrompter? _prompter;
+
+    public void OpenHub()
+    {
+        if (!ui.HasThreadAccess) { ui.TryEnqueue(OpenHub); return; }
+        if (_exiting) return;
+        _hubWindow ??= new HubWindow(OpenAppOptions, OpenProfiles, () => _hubWindow = null);
+        _hubWindow.ShowAndActivate();
+    }
+
+    public void OpenAppOptions()
+    {
+        if (!ui.HasThreadAccess) { ui.TryEnqueue(OpenAppOptions); return; }
+        if (_exiting) return;
+        _appOptionsWindow ??= new AppOptionsWindow(() =>
+        {
+            _appOptionsWindow = null;
+            _hubWindow?.RefreshStatus();
+        });
+        _appOptionsWindow.ShowAndActivate();
+    }
 
     public void OpenSettings()
     {
@@ -65,6 +96,15 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
             vm.CloseRequested += (_, _) => _window?.Close(); // hides in resident mode
         }
         _window.ShowAndActivate();
+    }
+
+    public void OpenProfiles()
+    {
+        if (!ui.HasThreadAccess) { ui.TryEnqueue(OpenProfiles); return; }
+        if (_exiting) return;
+        if (_profilesWindow is null)
+            _profilesWindow = new ProfilesWindow(() => _profilesWindow = null);
+        _profilesWindow.ShowAndActivate();
     }
 
     private void ShowLastSaved()

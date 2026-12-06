@@ -23,6 +23,8 @@
         <!-- The scrollbar sits in the page's right gutter, so content edges line up with the footer. -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsTabStop="False" Margin="0,0,-16,0">
             <StackPanel Spacing="24" Padding="0,8,16,8">
+                <ComboBox x:Name="ProfileCombo" x:Uid="DetailsProfile" HorizontalAlignment="Stretch" MinHeight="32"
+                          DisplayMemberPath="Name" SelectionChanged="OnProfileChanged" Visibility="Collapsed" />
 
                 <StackPanel Spacing="8">
                     <TextBlock x:Uid="DetailsSecIdentification" AutomationProperties.HeadingLevel="Level2"
@@ -44,6 +46,8 @@
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
                 </StackPanel>
+
+                <CheckBox x:Name="PdfACheck" x:Uid="DetailsPdfA" />
 
                 <TextBlock x:Uid="DetailsPdfUaHint" TextWrapping="Wrap"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

@@ -3,10 +3,21 @@ using System.Text.RegularExpressions;
 
 namespace Seelen.PrintSupport.Core.Settings;
 
-/// <summary>Descriptive metadata written into the PDF. A null field is left as it is; an empty one removes it.</summary>
-public sealed record PdfMetadata(string? Title, string? Author, string? Subject, string? Keywords, string? Language)
+/// <summary>Descriptive &amp; archival metadata written into the PDF. A null field is left as it is; an empty one removes it.</summary>
+public sealed record PdfMetadata(
+    string? Title,
+    string? Author,
+    string? Subject,
+    string? Keywords,
+    string? Language,
+    string? ClassificationCode = null,
+    string? OrganizationalUnit = null,
+    string? ProcessNumber = null,
+    string? DocumentType = null)
 {
-    public bool IsEmpty => Title is null && Author is null && Subject is null && Keywords is null && Language is null;
+    public bool IsEmpty =>
+        Title is null && Author is null && Subject is null && Keywords is null && Language is null
+        && ClassificationCode is null && OrganizationalUnit is null && ProcessNumber is null && DocumentType is null;
 }
 
 public static partial class DocumentMetadata

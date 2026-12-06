@@ -2,6 +2,7 @@ using iText.Kernel.Pdf;
 using iText.Kernel.XMP;
 using iText.Kernel.XMP.Options;
 using Seelen.PrintSupport.Core.Diagnostics;
+using Seelen.PrintSupport.Core.Profiles;
 using Seelen.PrintSupport.Core.Settings;
 
 namespace Seelen.PrintSupport.Core.Pdfa;
@@ -21,29 +22,20 @@ public interface IPdfMetadataWriter
 public sealed class ITextMetadataWriter : IPdfMetadataWriter
 {
     public Task<bool> ApplyAsync(string input, string output, PdfMetadata md, CancellationToken ct) =>
+        ApplyAsync(input, output, md, security: null, ct);
+
+    public Task<bool> ApplyAsync(string input, string output, PdfMetadata md, PdfSecurityOptions? security, CancellationToken ct) =>
         Task.Run(() =>
         {
             ct.ThrowIfCancellationRequested();
             if (md.IsEmpty) return false;
             try
             {
-                using (var doc = new PdfDocument(new PdfReader(input), new PdfWriter(output)))
-                {
-                    var info = doc.GetDocumentInfo();
-                    // null = leave as it is; empty = remove; text = set.
-                    SetOrRemove(info, "Title", md.Title);
-                    SetOrRemove(info, "Author", md.Author);
-                    SetOrRemove(info, "Subject", md.Subject);
-                    SetOrRemove(info, "Keywords", md.Keywords);
-
-                    var catalog = doc.GetCatalog();
-                    if (Has(md.Language)) catalog.SetLang(new PdfString(md.Language));
-                    // Show the title, not the file name, in the viewer's title bar. Only meaningful when there is a title.
-                    if (!string.IsNullOrWhiteSpace(info.GetTitle()))
-                        catalog.SetViewerPreferences((catalog.GetViewerPreferences() ?? new PdfViewerPreferences()).SetDisplayDocTitle(true));
-
-                    MergeXmp(doc, md);
-                }
+                var props = security is { Encrypt: true }
+                    ? ITextSecurityWriter.BuildWriterProperties(security)
+                    : new WriterProperties().SetFullCompressionMode(true);
+                using var doc = new PdfDocument(new PdfReader(input), new PdfWriter(output, props));
+                ApplyToDocument(doc, md);
                 return true;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -53,6 +45,54 @@ public sealed class ITextMetadataWriter : IPdfMetadataWriter
                 return false;
             }
         }, ct);
+
+    public Task<bool> ApplyToStreamAsync(string input, Stream output, PdfMetadata md, CancellationToken ct) =>
+        ApplyToStreamAsync(input, output, md, security: null, ct);
+
+    public Task<bool> ApplyToStreamAsync(string input, Stream output, PdfMetadata md, PdfSecurityOptions? security, CancellationToken ct) =>
+        Task.Run(() =>
+        {
+            ct.ThrowIfCancellationRequested();
+            if (md.IsEmpty) return false;
+            try
+            {
+                var props = security is { Encrypt: true }
+                    ? ITextSecurityWriter.BuildWriterProperties(security)
+                    : new WriterProperties().SetFullCompressionMode(true);
+                var writer = new PdfWriter(output, props);
+                writer.SetCloseStream(false);
+                using var doc = new PdfDocument(new PdfReader(input), writer);
+                ApplyToDocument(doc, md);
+                return true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                FileLog.Write("pdfa: metadata stream failed: " + ex.GetType().Name + ": " + ex.Message);
+                return false;
+            }
+        }, ct);
+
+    internal static void ApplyToDocument(PdfDocument doc, PdfMetadata md)
+    {
+        var info = doc.GetDocumentInfo();
+        // null = leave as it is; empty = remove; text = set.
+        SetOrRemove(info, "Title", md.Title);
+        SetOrRemove(info, "Author", md.Author);
+        SetOrRemove(info, "Subject", md.Subject);
+        SetOrRemove(info, "Keywords", md.Keywords);
+        SetOrRemove(info, "ClassificationCode", md.ClassificationCode);
+        SetOrRemove(info, "OrganizationalUnit", md.OrganizationalUnit);
+        SetOrRemove(info, "ProcessNumber", md.ProcessNumber);
+        SetOrRemove(info, "DocumentType", md.DocumentType);
+
+        var catalog = doc.GetCatalog();
+        if (Has(md.Language)) catalog.SetLang(new PdfString(md.Language));
+        // Show the title, not the file name, in the viewer's title bar. Only meaningful when there is a title.
+        if (!string.IsNullOrWhiteSpace(info.GetTitle()))
+            catalog.SetViewerPreferences((catalog.GetViewerPreferences() ?? new PdfViewerPreferences()).SetDisplayDocTitle(true));
+
+        MergeXmp(doc, md);
+    }
 
     private static void SetOrRemove(PdfDocumentInfo info, string key, string? value)
     {
@@ -86,6 +126,18 @@ public sealed class ITextMetadataWriter : IPdfMetadataWriter
         {
             xmp.DeleteProperty(XMPConst.NS_DC, "language");
             xmp.AppendArrayItem(XMPConst.NS_DC, "language", new PropertyOptions(PropertyOptions.ARRAY), md.Language, null);
+        }
+
+        const string ArchivalNs = "http://seelen.printsupport/ns/archival/1.0/";
+        XMPMetaFactory.GetSchemaRegistry().RegisterNamespace(ArchivalNs, "archival");
+        if (Has(md.ClassificationCode)) xmp.SetProperty(ArchivalNs, "ClassificationCode", md.ClassificationCode);
+        if (Has(md.OrganizationalUnit)) xmp.SetProperty(ArchivalNs, "OrganizationalUnit", md.OrganizationalUnit);
+        if (Has(md.ProcessNumber)) xmp.SetProperty(ArchivalNs, "ProcessNumber", md.ProcessNumber);
+        if (Has(md.DocumentType))
+        {
+            xmp.SetProperty(ArchivalNs, "DocumentType", md.DocumentType);
+            xmp.DeleteProperty(XMPConst.NS_DC, "type");
+            xmp.AppendArrayItem(XMPConst.NS_DC, "type", new PropertyOptions(PropertyOptions.ARRAY), md.DocumentType, null);
         }
         doc.SetXmpMetadata(xmp);
     }

@@ -22,7 +22,7 @@ internal sealed class TrayIcon : IDisposable
     private const uint ShgsiIcon = 0x100, ShgsiSmallIcon = 1;
     private static readonly nint HwndMessage = -3;
 
-    private const int CmdOpen = 1, CmdFolder = 2, CmdExit = 3;
+    private const int CmdOpen = 1, CmdFolder = 2, CmdExit = 3, CmdProfiles = 4, CmdHub = 5, CmdAppOptions = 6;
 
     private readonly WndProc _proc; // kept alive for the native window
     private readonly string _className = "SeelenPrintSupportTray_" + Guid.NewGuid().ToString("N");
@@ -32,6 +32,9 @@ internal sealed class TrayIcon : IDisposable
     private bool _disposed;
 
     public event Action? OpenRequested;
+    public event Action? HubRequested;
+    public event Action? ProfilesRequested;
+    public event Action? AppOptionsRequested;
     public event Action? OpenFolderRequested;
     public event Action? ExitRequested;
 
@@ -97,10 +100,13 @@ internal sealed class TrayIcon : IDisposable
         var menu = CreatePopupMenu();
         try
         {
-            AppendMenu(menu, MfString, CmdOpen, "Open Seelen Print");
-            AppendMenu(menu, MfString | (HasLastDocument() ? 0u : MfGrayed), CmdFolder, "Show last saved PDF");
+            AppendMenu(menu, MfString, CmdHub, Res.Get("TrayHub"));
+            AppendMenu(menu, MfString, CmdOpen, Res.Get("TrayOpen"));
+            AppendMenu(menu, MfString, CmdProfiles, Res.Get("ProfilesWindowTitle"));
+            AppendMenu(menu, MfString, CmdAppOptions, Res.Get("AppOptionsPageTitle.Text"));
+            AppendMenu(menu, MfString | (HasLastDocument() ? 0u : MfGrayed), CmdFolder, Res.Get("TrayShowLast"));
             AppendMenu(menu, MfSeparator, 0, null);
-            AppendMenu(menu, MfString, CmdExit, "Exit");
+            AppendMenu(menu, MfString, CmdExit, Res.Get("TrayExit"));
 
             GetCursorPos(out var pt);
             SetForegroundWindow(_hwnd); // required so the menu closes when the user clicks elsewhere
@@ -108,7 +114,10 @@ internal sealed class TrayIcon : IDisposable
             PostMessage(_hwnd, WmNull, 0, 0);
             switch (cmd)
             {
+                case CmdHub: HubRequested?.Invoke(); break;
                 case CmdOpen: OpenRequested?.Invoke(); break;
+                case CmdProfiles: ProfilesRequested?.Invoke(); break;
+                case CmdAppOptions: AppOptionsRequested?.Invoke(); break;
                 case CmdFolder: OpenFolderRequested?.Invoke(); break;
                 case CmdExit: ExitRequested?.Invoke(); break;
             }

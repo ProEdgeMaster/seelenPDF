@@ -144,7 +144,7 @@ public sealed class PrintSupportExtensionTask : IBackgroundTask
             var selection = SeelenTicketIo.TryRead(ticket);
             if (selection is null)
             {
-                Report(args, WorkflowPrintTicketValidationStatus.Resolved, "no Seelen selection readable");
+                args.SetPrintTicketValidationStatus(WorkflowPrintTicketValidationStatus.Resolved);
                 return;
             }
 

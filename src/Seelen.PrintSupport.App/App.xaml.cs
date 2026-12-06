@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
+using Seelen.PrintSupport.Core.Diagnostics;
 using Seelen.PrintSupport.Core.Ipp;
 using Seelen.PrintSupport.Core.Ipp.Server;
 using Seelen.PrintSupport.Core.Settings;
@@ -22,13 +23,14 @@ public partial class App : Application
         InitializeComponent();
         // Windows are opened and closed freely (hidden owner, hidden settings); the app ends only on an explicit Exit.
         DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
-        UnhandledException += (_, e) => VirtualPrinterInstaller.Diag("UnhandledException: " + e.Exception);
+        UnhandledException += (_, e) => FileLog.Error("UnhandledException: " + e.Exception);
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         try
         {
+            AppPreferencesRuntime.ApplyProcessPreferences();
             var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
             VirtualPrinterInstaller.Diag($"OnLaunched kind={activation.Kind} data={activation.Data?.GetType().FullName ?? "null"}");
             var ui = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
@@ -70,8 +72,8 @@ public partial class App : Application
             _tray = new TrayHost(ui);
             AppInstance.GetCurrent().Activated += (_, e) =>
             {
-                // A second launch (start menu, shortcut) just brings the settings window up.
-                if (e.Kind is not (ExtendedActivationKind.StartupTask or ExtendedActivationKind.ToastNotification)) ui.TryEnqueue(() => _tray?.OpenSettings());
+                // A second launch (start menu, shortcut) brings the Hub window up.
+                if (e.Kind is not (ExtendedActivationKind.StartupTask or ExtendedActivationKind.ToastNotification)) ui.TryEnqueue(() => _tray?.OpenHub());
             };
             _tray.Start(showSettings: !quiet);
         }

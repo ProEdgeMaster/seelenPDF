@@ -15,16 +15,21 @@ public static class VirtualPrinterInstaller
     public const string PrinterName = "Seelen Print";
     private const string EntryPoint = "Seelen.PrintSupport.BackgroundTasks.PrintSupportWorkflowTask";
 
-    /// <summary>Appends a line to LocalState\diagnostics.log (readable without a debugger).</summary>
-    public static void Diag(string message)
+    /// <summary>Appends a line to LocalState\diagnostics.log (using rolling FileLog).</summary>
+    public static void Diag(string message) => FileLog.Info(message);
+
+    public static IReadOnlyList<string> ListInstalledPrinters()
     {
         try
         {
-            var path = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "diagnostics.log");
-            File.AppendAllText(path, $"{DateTimeOffset.Now:O} {message}{Environment.NewLine}");
+            return VirtualPrinterManager.FindAllVirtualPrinters()
+                .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            return [];
+        }
     }
 
     private const string ProvisionedKey = "seelen.printerProvisioned";
@@ -62,22 +67,33 @@ public static class VirtualPrinterInstaller
         new("no-formats",  true, @"Config\SeelenPdc.xml", null,  false),
     ];
 
-    private static VirtualPrinterInstallationParameters Build(Variant v)
+    private static VirtualPrinterInstallationParameters Build(Variant v, string printerName)
     {
+        var uri = string.Equals(printerName, PrinterName, StringComparison.OrdinalIgnoreCase)
+            ? new Uri("seelen-psa:print")
+            : new Uri("seelen-psa:print/" + Uri.EscapeDataString(printerName));
         var p = new VirtualPrinterInstallationParameters
         {
-            PrinterName = PrinterName,
+            PrinterName = printerName,
             EntryPoint = EntryPoint,
             PreferredInputFormat = VirtualPrinterPreferredInputFormat.OpenXps,
             PrintDeviceCapabilitiesPackageRelativeFilePath = v.PdcPath,
         };
-        if (v.Uri) p.PrinterUri = new Uri("seelen-psa:print");
+        if (v.Uri) p.PrinterUri = uri;
         if (v.Extension is not null) p.OutputFileExtensions.Add(v.Extension);
         if (v.Formats) p.SupportedInputFormats.Add(new VirtualPrinterSupportedFormat("application/pdf", "1.7"));
         return p;
     }
 
     private static readonly SemaphoreSlim InstallGate = new(1, 1);
+
+    /// <summary>True only for the default "Seelen Print" queue or Windows "(copy n)" leftovers — never custom named printers.</summary>
+    public static bool IsStaleDefaultQueueName(string name)
+    {
+        var trimmed = (name ?? "").Trim();
+        return string.Equals(trimmed, PrinterName, StringComparison.OrdinalIgnoreCase)
+               || trimmed.StartsWith(PrinterName + " (copy", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>Removes every queue called "Seelen Print" (including "(copy n)" leftovers from older package versions).</summary>
     private static async Task RemoveStaleAsync(CancellationToken ct)
@@ -86,34 +102,43 @@ public static class VirtualPrinterInstaller
         try { names = VirtualPrinterManager.FindAllVirtualPrinters().ToList(); }
         catch (Exception ex) { Diag("FindAllVirtualPrinters failed: " + ex.Message); return; }
         Diag("Existing virtual printers: " + string.Join(" | ", names));
-        foreach (var n in names.Where(n => n.Contains(PrinterName, StringComparison.OrdinalIgnoreCase)))
+        foreach (var n in names.Where(IsStaleDefaultQueueName))
         {
             try { Diag($"Removing '{n}': {await VirtualPrinterManager.RemoveVirtualPrinterAsync(n).AsTask(ct)}"); }
             catch (Exception ex) when (ex is not OperationCanceledException) { Diag($"Remove '{n}' threw {ex.Message}"); }
         }
     }
 
-    public static async Task<InstallOutcome> InstallAsync(CancellationToken ct)
+    public static Task<InstallOutcome> InstallAsync(CancellationToken ct)
+        => InstallNamedAsync(PrinterName, removeStale: true, ct);
+
+    public static Task<InstallOutcome> InstallNamedAsync(string printerName, CancellationToken ct)
+        => InstallNamedAsync(printerName, removeStale: false, ct);
+
+    private static async Task<InstallOutcome> InstallNamedAsync(string printerName, bool removeStale, CancellationToken ct)
     {
+        var cleanName = (printerName ?? "").Trim();
+        if (cleanName.Length == 0) return new InstallOutcome(false, "Printer name is required.");
+
         await InstallGate.WaitAsync(ct);
         try
         {
             // A queue installed by another package version is not recognised as "already installed",
             // so a plain install would add "Seelen Print (copy n)" each time.
-            await RemoveStaleAsync(ct);
+            if (removeStale) await RemoveStaleAsync(ct);
             VirtualPrinterInstallationResult? result = null;
             foreach (var variant in Variants)
             {
-                result = await VirtualPrinterManager.InstallVirtualPrinterAsync(Build(variant)).AsTask(ct);
-                Diag($"Variant '{variant.Name}': {result.Status}; extendedError=0x{(result.ExtendedError?.HResult ?? 0).ToString("X8", CultureInfo.InvariantCulture)}");
+                result = await VirtualPrinterManager.InstallVirtualPrinterAsync(Build(variant, cleanName)).AsTask(ct);
+                Diag($"Variant '{variant.Name}' ({cleanName}): {result.Status}; extendedError=0x{(result.ExtendedError?.HResult ?? 0).ToString("X8", CultureInfo.InvariantCulture)}");
                 if (result.Status is VirtualPrinterInstallationStatus.InstallationSucceeded
                                   or VirtualPrinterInstallationStatus.PrinterAlreadyInstalled) break;
             }
             if (result is null) throw new InvalidOperationException("No installation variant was attempted.");
             var outcome = result.Status switch
             {
-                VirtualPrinterInstallationStatus.InstallationSucceeded => new InstallOutcome(true, "Virtual printer installed."),
-                VirtualPrinterInstallationStatus.PrinterAlreadyInstalled => new InstallOutcome(true, "Virtual printer already installed."),
+                VirtualPrinterInstallationStatus.InstallationSucceeded => new InstallOutcome(true, $"Virtual printer '{cleanName}' installed."),
+                VirtualPrinterInstallationStatus.PrinterAlreadyInstalled => new InstallOutcome(true, $"Virtual printer '{cleanName}' already installed."),
                 VirtualPrinterInstallationStatus.PrinterInstallationAccessDenied => new InstallOutcome(false, "Windows denied the installation (access denied)."),
                 _ => new InstallOutcome(false, "Installation failed" +
                         (result.ExtendedError is { } e ? $" (0x{e.HResult.ToString("X8", CultureInfo.InvariantCulture)})." : ".")),
@@ -132,12 +157,15 @@ public static class VirtualPrinterInstaller
         finally { InstallGate.Release(); }
     }
 
-    public static async Task<InstallOutcome> RemoveAsync(CancellationToken ct)
+    public static Task<InstallOutcome> RemoveAsync(CancellationToken ct)
+        => RemoveNamedAsync(PrinterName, ct);
+
+    public static async Task<InstallOutcome> RemoveNamedAsync(string printerName, CancellationToken ct)
     {
         try
         {
-            var ok = await VirtualPrinterManager.RemoveVirtualPrinterAsync(PrinterName).AsTask(ct);
-            return new InstallOutcome(ok, ok ? "Virtual printer removed." : "Nothing was removed.");
+            var ok = await VirtualPrinterManager.RemoveVirtualPrinterAsync(printerName).AsTask(ct);
+            return new InstallOutcome(ok, ok ? $"Virtual printer '{printerName}' removed." : "Nothing was removed.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

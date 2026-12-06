@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                           revision="1.0" schemaVersion="1.0"
+                           xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Seelen Print Support</displayName>
+  <description>Enterprise Group Policy templates for Seelen Print Support.</description>
+  <resources>
+    <stringTable>
+      <string id="Cat_SeelenPrint">Seelen Print Support</string>
+      <string id="Cat_SeelenPrint_Help">Configure archival, routing, and metadata policies for Seelen Print Support.</string>
+      <string id="Pol_PdfA">Archive printed documents as PDF/A</string>
+      <string id="Pol_PdfA_Help">Forces PDF/A conversion on or off and locks the setting in the user interface.</string>
+      <string id="Pol_PdfALevel">PDF/A conformance level</string>
+      <string id="Pol_PdfALevel_Help">Selects the enforced ISO 19005 conformance level.</string>
+      <string id="PdfALevel_2b">PDF/A-2b</string>
+      <string id="PdfALevel_2u">PDF/A-2u</string>
+      <string id="PdfALevel_3b">PDF/A-3b</string>
+      <string id="PdfALevel_3u">PDF/A-3u</string>
+      <string id="Pol_SilentExport">Enable silent export</string>
+      <string id="Pol_SilentExport_Help">Skips Save As prompts and exports directly to the configured workspace folder.</string>
+      <string id="Pol_WorkspaceFolder">Workspace / silent export folder</string>
+      <string id="Pol_WorkspaceFolder_Help">Target folder for silent exports. Supports %USERPROFILE%, %ONEDRIVE%, %DOCUMENTS%, %LOCALAPPDATA%, and %USERNAME%.</string>
+      <string id="Pol_AutoRoute">Auto-route documents to Seelen</string>
+      <string id="Pol_AutoRoute_Help">Enforces automatic routing for Seelen Print jobs.</string>
+      <string id="Pol_ApplyMetadata">Apply document metadata and language</string>
+      <string id="Pol_ApplyMetadata_Help">Controls whether descriptive metadata and document language are prompted and written into PDFs.</string>
+      <string id="Pol_DocAuthor">Default document author</string>
+      <string id="Pol_DocAuthor_Help">Enforces a default author string for printed PDFs.</string>
+      <string id="Pol_DocLanguage">Default document language (BCP 47)</string>
+      <string id="Pol_DocLanguage_Help">Enforces a BCP 47 language tag (for example pt-PT or en-US), or empty for automatic.</string>
+      <string id="Pol_DefaultProfileId">Default output profile ID</string>
+      <string id="Pol_DefaultProfileId_Help">Enforces which output profile ID is active by default (e.g. default or pdfa-2b).</string>
+      <string id="Pol_LockProfileSelection">Lock profile selection</string>
+      <string id="Pol_LockProfileSelection_Help">Prevents users from switching profiles during printing or in Profile Options.</string>
+      <string id="Pol_OcrEnabled">Automatic OCR</string>
+      <string id="Pol_OcrEnabled_Help">Forces automatic OCR on or off across all profiles (runs before PDF/A archival when PDF/A is enabled).</string>
+      <string id="Pol_EmitOaisSidecar">Emit OAIS ingestion sidecar (.metadata.json)</string>
+      <string id="Pol_EmitOaisSidecar_Help">Enforces writing a SHA-256 and archival metadata sidecar alongside saved PDFs.</string>
+      <string id="Pol_LogLevel">Minimum diagnostic log level</string>
+      <string id="Pol_LogLevel_Help">Controls the minimum local log level (Audit events are always recorded).</string>
+      <string id="LogLevel_Debug">Debug</string>
+      <string id="LogLevel_Info">Info</string>
+      <string id="LogLevel_Warn">Warn</string>
+      <string id="LogLevel_Error">Error</string>
+      <string id="LogLevel_Audit">Audit only</string>
+      <string id="Pol_Syslog">Syslog RFC 5424 audit forwarding (SIEM / Log360)</string>
+      <string id="Pol_Syslog_Help">Forwards PII-free RFC 5424 audit events over TCP/TLS (port 6514 recommended) to an enterprise SIEM such as ManageEngine Log360.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="Pres_PdfALevel">
+        <dropdownList refId="PdfALevelEnum" noSort="true">PDF/A conformance level:</dropdownList>
+      </presentation>
+      <presentation id="Pres_WorkspaceFolder">
+        <textBox refId="WorkspaceFolderText"><label>Folder path:</label></textBox>
+      </presentation>
+      <presentation id="Pres_DocAuthor">
+        <textBox refId="DocAuthorText"><label>Author:</label></textBox>
+      </presentation>
+      <presentation id="Pres_DocLanguage">
+        <textBox refId="DocLanguageText"><label>Language tag (BCP 47):</label></textBox>
+      </presentation>
+      <presentation id="Pres_DefaultProfileId">
+        <textBox refId="DefaultProfileIdText"><label>Profile ID:</label></textBox>
+      </presentation>
+      <presentation id="Pres_LogLevel">
+        <dropdownList refId="LogLevelEnum" noSort="true">Minimum log level:</dropdownList>
+      </presentation>
+      <presentation id="Pres_Syslog">
+        <textBox refId="SyslogHostText"><label>Syslog server host / IP:</label></textBox>
+        <decimalTextBox refId="SyslogPortNum" defaultValue="6514">Port (6514 for TLS):</decimalTextBox>
+        <checkBox refId="SyslogTlsCheck" defaultChecked="true">Require TLS 1.2/1.3 (RFC 5425)</checkBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

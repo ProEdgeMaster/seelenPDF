@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   revision="1.0" schemaVersion="1.0"
+                   xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="seelen" namespace="Seelen.PrintSupport.Policies" />
+    <using prefix="windows" namespace="Microsoft.Policies.Windows" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <categories>
+    <category name="Cat_SeelenPrint" displayName="$(string.Cat_SeelenPrint)" explainText="$(string.Cat_SeelenPrint_Help)" />
+  </categories>
+  <policies>
+    <policy name="Pol_PdfA" class="Both" displayName="$(string.Pol_PdfA)" explainText="$(string.Pol_PdfA_Help)"
+            key="Software\Policies\Seelen\PrintSupport" valueName="PdfA">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+
+    <policy name="Pol_PdfALevel" class="Both" displayName="$(string.Pol_PdfALevel)" explainText="$(string.Pol_PdfALevel_Help)"
+            presentation="$(presentation.Pres_PdfALevel)" key="Software\Policies\Seelen\PrintSupport">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <elements>
+        <enum id="PdfALevelEnum" valueName="PdfALevel" required="true">
+          <item displayName="$(string.PdfALevel_2b)"><value><decimal value="0" /></value></item>
+          <item displayName="$(string.PdfALevel_2u)"><value><decimal value="1" /></value></item>
+          <item displayName="$(string.PdfALevel_3b)"><value><decimal value="2" /></value></item>
+          <item displayName="$(string.PdfALevel_3u)"><value><decimal value="3" /></value></item>
+        </enum>
+      </elements>
+    </policy>
+
+    <policy name="Pol_SilentExport" class="Both" displayName="$(string.Pol_SilentExport)" explainText="$(string.Pol_SilentExport_Help)"
+            key="Software\Policies\Seelen\PrintSupport" valueName="SilentExport">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+
+    <policy name="Pol_WorkspaceFolder" class="Both" displayName="$(string.Pol_WorkspaceFolder)" explainText="$(string.Pol_WorkspaceFolder_Help)"
+            presentation="$(presentation.Pres_WorkspaceFolder)" key="Software\Policies\Seelen\PrintSupport">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <elements>
+        <text id="WorkspaceFolderText" valueName="WorkspaceFolder" required="true" maxLength="512" />
+      </elements>
+    </policy>
+
+    <policy name="Pol_AutoRoute" class="Both" displayName="$(string.Pol_AutoRoute)" explainText="$(string.Pol_AutoRoute_Help)"
+            key="Software\Policies\Seelen\PrintSupport" valueName="AutoRoute">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+
+    <policy name="Pol_ApplyMetadata" class="Both" displayName="$(string.Pol_ApplyMetadata)" explainText="$(string.Pol_ApplyMetadata_Help)"
+            key="Software\Policies\Seelen\PrintSupport" valueName="ApplyMetadata">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+
+    <policy name="Pol_DocAuthor" class="Both" displayName="$(string.Pol_DocAuthor)" explainText="$(string.Pol_DocAuthor_Help)"
+            presentation="$(presentation.Pres_DocAuthor)" key="Software\Policies\Seelen\PrintSupport">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <elements>
+        <text id="DocAuthorText" valueName="DocAuthor" maxLength="128" />
+      </elements>
+    </policy>
+
+    <policy name="Pol_DocLanguage" class="Both" displayName="$(string.Pol_DocLanguage)" explainText="$(string.Pol_DocLanguage_Help)"
+            presentation="$(presentation.Pres_DocLanguage)" key="Software\Policies\Seelen\PrintSupport">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <elements>
+        <text id="DocLanguageText" valueName="DocLanguage" maxLength="35" />
+      </elements>
+    </policy>
+
+    <policy name="Pol_DefaultProfileId" class="Both" displayName="$(string.Pol_DefaultProfileId)" explainText="$(string.Pol_DefaultProfileId_Help)"
+            presentation="$(presentation.Pres_DefaultProfileId)" key="Software\Policies\Seelen\PrintSupport">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <elements>
+        <text id="DefaultProfileIdText" valueName="DefaultProfileId" maxLength="64" />
+      </elements>
+    </policy>
+
+    <policy name="Pol_LockProfileSelection" class="Both" displayName="$(string.Pol_LockProfileSelection)" explainText="$(string.Pol_LockProfileSelection_Help)"
+            key="Software\Policies\Seelen\PrintSupport" valueName="LockProfileSelection">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+
+    <policy name="Pol_OcrEnabled" class="Both" displayName="$(string.Pol_OcrEnabled)" explainText="$(string.Pol_OcrEnabled_Help)"
+            key="Software\Policies\Seelen\PrintSupport" valueName="OcrEnabled">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+
+    <policy name="Pol_EmitOaisSidecar" class="Both" displayName="$(string.Pol_EmitOaisSidecar)" explainText="$(string.Pol_EmitOaisSidecar_Help)"
+            key="Software\Policies\Seelen\PrintSupport" valueName="EmitOaisSidecar">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+
+    <policy name="Pol_LogLevel" class="Both" displayName="$(string.Pol_LogLevel)" explainText="$(string.Pol_LogLevel_Help)"
+            presentation="$(presentation.Pres_LogLevel)" key="Software\Policies\Seelen\PrintSupport">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <elements>
+        <enum id="LogLevelEnum" valueName="LogLevel" required="true">
+          <item displayName="$(string.LogLevel_Debug)"><value><decimal value="0" /></value></item>
+          <item displayName="$(string.LogLevel_Info)"><value><decimal value="1" /></value></item>
+          <item displayName="$(string.LogLevel_Warn)"><value><decimal value="2" /></value></item>
+          <item displayName="$(string.LogLevel_Error)"><value><decimal value="3" /></value></item>
+          <item displayName="$(string.LogLevel_Audit)"><value><decimal value="4" /></value></item>
+        </enum>
+      </elements>
+    </policy>
+
+    <policy name="Pol_Syslog" class="Both" displayName="$(string.Pol_Syslog)" explainText="$(string.Pol_Syslog_Help)"
+            presentation="$(presentation.Pres_Syslog)" key="Software\Policies\Seelen\PrintSupport" valueName="SyslogEnabled">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+      <elements>
+        <text id="SyslogHostText" valueName="SyslogHost" required="true" maxLength="255" />
+        <decimal id="SyslogPortNum" valueName="SyslogPort" minValue="1" maxValue="65535" />
+        <boolean id="SyslogTlsCheck" valueName="SyslogUseTls">
+          <trueValue><decimal value="1" /></trueValue>
+          <falseValue><decimal value="0" /></falseValue>
+        </boolean>
+      </elements>
+    </policy>
+  </policies>
+</policyDefinitions>

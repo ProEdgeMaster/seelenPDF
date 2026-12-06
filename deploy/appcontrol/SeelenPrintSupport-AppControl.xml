@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SiPolicy xmlns="urn:schemas-microsoft-com:sipolicy" PolicyType="Supplemental Policy">
+  <VersionEx>1.0.0.0</VersionEx>
+  <PlatformID>{2E07F7E4-194C-4D20-B7C9-6F44A6C5A234}</PlatformID>
+  <PolicyID>{A9C4F7B2-6C31-4E5D-9E41-7C3C2A8E1001}</PolicyID>
+  <BasePolicyID>{B163125F-E30A-43FC-ABEC-E30B4EE88B54}</BasePolicyID>
+  <Rules>
+    <Rule>
+      <Option>Enabled:Unsigned System Integrity Policy</Option>
+    </Rule>
+  </Rules>
+  <EKUs />
+  <FileRules>
+    <Allow ID="ID_ALLOW_SEELEN_APP_PFN" FriendlyName="Allow Seelen.PrintSupport MSIX package" PackageFamilyName="Seelen.PrintSupport_2cpy0ajvmek3t" PackageVersion="0.0.0.0" />
+    <Allow ID="ID_ALLOW_GSWIN64C" FriendlyName="Allow Ghostscript CLI (signed by enterprise/ISV cert)" FileName="gswin64c.exe" MinimumFileVersion="10.0.0.0" />
+    <Allow ID="ID_ALLOW_GSDLL64" FriendlyName="Allow Ghostscript DLL (signed by enterprise/ISV cert)" FileName="gsdll64.dll" MinimumFileVersion="10.0.0.0" />
+  </FileRules>
+  <Signers>
+    <!-- Replace CertRoot Value with your enterprise Code Signing root/intermediate TBS hash when deploying signed policies via ConfigCI. -->
+    <Signer ID="ID_SIGNER_SEELEN_ENTERPRISE" Name="Seelen Print Support Enterprise Signer">
+      <CertRoot Type="TBS" Value="0000000000000000000000000000000000000000000000000000000000000000" />
+      <FileAttribRef RuleID="ID_ALLOW_GSWIN64C" />
+      <FileAttribRef RuleID="ID_ALLOW_GSDLL64" />
+    </Signer>
+  </Signers>
+  <SigningScenarios>
+    <SigningScenario Value="12" ID="ID_SIGNINGSCENARIO_WINDOWS" FriendlyName="User Mode Code Integrity">
+      <ProductSigners>
+        <AllowedSigners>
+          <AllowedSigner SignerId="ID_SIGNER_SEELEN_ENTERPRISE" />
+        </AllowedSigners>
+        <FileRulesRef>
+          <FileRuleRef RuleID="ID_ALLOW_SEELEN_APP_PFN" />
+        </FileRulesRef>
+      </ProductSigners>
+    </SigningScenario>
+  </SigningScenarios>
+  <UpdatePolicySigners />
+  <CiSigners />
+  <HvciOptions>2</HvciOptions>
+  <Settings>
+    <Setting Provider="PolicyInfo" Key="Information" ValueName="Name">
+      <Value><String>Seelen Print Support - App Control Supplemental Policy</String></Value>
+    </Setting>
+  </Settings>
+</SiPolicy>

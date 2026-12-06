@@ -1,4 +1,9 @@
+using System.Text.Json;
+using Seelen.PrintSupport.Core.Contracts;
+
 namespace Seelen.PrintSupport.Core.Workflow;
+
+public sealed record PendingJobInfo(string JobId, string InputFormat, string InputSha256, string? PrinterName = null);
 
 /// <summary>
 /// Hand-off between the headless workflow task (which converts the job to PDF) and the job UI
@@ -12,12 +17,13 @@ public static class PendingSaveStore
     public static string DefaultDir => Path.Combine(Windows.Storage.ApplicationData.Current.LocalCacheFolder.Path, "pending");
 
     private const string NoteExt = ".note";
+    private const string JobExt = ".job.json";
 
     /// <summary>
     /// Moves a staged PDF into the pending folder and returns the payload at its new location.
-    /// An optional one-line note travels with it (shown to the user after saving, e.g. "PDF/A-2b applied").
+    /// An optional one-line note and job provenance info travel with it.
     /// </summary>
-    public static StagedPayload Enqueue(StagedPayload staged, string pendingDir, string? note = null)
+    public static StagedPayload Enqueue(StagedPayload staged, string pendingDir, string? note = null, PendingJobInfo? jobInfo = null)
     {
         Directory.CreateDirectory(pendingDir);
         var dest = Path.Combine(pendingDir, Path.GetFileName(staged.Path));
@@ -28,7 +34,30 @@ public static class PendingSaveStore
             catch (IOException) { } // a missing note must not lose the document
             catch (UnauthorizedAccessException) { }
         }
+        if (jobInfo is not null)
+        {
+            try { File.WriteAllText(dest + JobExt, JsonSerializer.Serialize(jobInfo, SeelenJson.Default.PendingJobInfo), System.Text.Encoding.UTF8); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
         return staged with { Path = dest };
+    }
+
+    /// <summary>Reads and removes the job provenance info of a claimed PDF. Null when absent.</summary>
+    public static PendingJobInfo? TakeJobInfo(string claimedPath)
+    {
+        var basePath = claimedPath.EndsWith(ClaimedExt, StringComparison.OrdinalIgnoreCase)
+            ? claimedPath[..^ClaimedExt.Length]
+            : claimedPath;
+        var infoPath = basePath + JobExt;
+        try
+        {
+            if (!File.Exists(infoPath)) return null;
+            var json = File.ReadAllText(infoPath, System.Text.Encoding.UTF8);
+            File.Delete(infoPath);
+            return JsonSerializer.Deserialize(json, SeelenJson.Default.PendingJobInfo);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }
 
     /// <summary>Reads and removes the note of a claimed PDF. Null when there is none.</summary>

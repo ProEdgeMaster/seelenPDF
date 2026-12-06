@@ -1,0 +1,85 @@
+<Page
+    x:Class="Seelen.PrintSupport.App.HubPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <Grid Padding="24,0,24,20" RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" MinHeight="44" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Integrated title bar with high-contrast icon (WCAG 1.4.11) -->
+        <StackPanel x:Name="TitleBarRegion" Grid.Row="0" Orientation="Horizontal" Spacing="10"
+                    Padding="0,10,120,4" VerticalAlignment="Center">
+            <FontIcon Glyph="&#xE749;" FontSize="16"
+                      Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                      AutomationProperties.AccessibilityView="Raw" />
+            <TextBlock x:Uid="HubTitleBar" VerticalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                       Style="{StaticResource CaptionTextBlockStyle}" />
+        </StackPanel>
+
+        <!-- Main onboarding content -->
+        <StackPanel Grid.Row="1" Spacing="14" VerticalAlignment="Center">
+            <TextBlock x:Name="VersionHeading" AutomationProperties.HeadingLevel="Level1"
+                       Style="{StaticResource TitleTextBlockStyle}" TextWrapping="Wrap" />
+
+            <TextBlock x:Uid="HubIntro" TextWrapping="Wrap"
+                       Style="{StaticResource BodyTextBlockStyle}" />
+
+            <StackPanel Spacing="6" Padding="8,4,0,0">
+                <TextBlock x:Uid="HubStep1" TextWrapping="Wrap" />
+                <TextBlock x:Uid="HubStep2" TextWrapping="Wrap" />
+                <TextBlock x:Uid="HubStep3" TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Honest virtual printer status -->
+        <InfoBar x:Name="PrinterStatusBar" Grid.Row="2" IsClosable="False"
+                 AutomationProperties.LiveSetting="Polite" />
+
+        <!-- Bottom action bar: accessible icon buttons on left, primary navigation on right -->
+        <Grid Grid.Row="3" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Button x:Name="AboutBtn" x:Uid="HubAboutBtn" Grid.Column="0"
+                    MinWidth="36" MinHeight="36" Padding="8"
+                    Click="OnAboutClick">
+                <FontIcon Glyph="&#xE946;" FontSize="16" />
+            </Button>
+
+            <Button x:Name="HelpBtn" x:Uid="HubHelpBtn" Grid.Column="1"
+                    MinWidth="36" MinHeight="36" Padding="8"
+                    Click="OnHelpClick">
+                <FontIcon Glyph="&#xE897;" FontSize="16" />
+            </Button>
+
+            <Button x:Name="AppOptionsBtn" Grid.Column="3" MinHeight="36" Padding="14,6"
+                    Click="OnAppOptionsClick">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE713;" FontSize="16" AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock x:Uid="HubAppOptionsText" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <Button x:Name="ProfileOptionsBtn" Grid.Column="4" MinHeight="36" Padding="14,6"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Click="OnProfileOptionsClick">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE8A5;" FontSize="16" AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock x:Uid="HubProfileOptionsText" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </Grid>
+    </Grid>
+</Page>

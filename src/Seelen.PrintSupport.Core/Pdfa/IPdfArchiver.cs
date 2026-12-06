@@ -18,4 +18,8 @@ public interface IPdfArchiver
 {
     /// <summary>Writes the PDF/A to <paramref name="output"/> only when it returns Applied. The input is never modified.</summary>
     Task<PdfArchiveResult> ArchiveAsync(string input, string output, PdfALevel level, CancellationToken ct);
+
+    /// <summary>Optional progress-aware overload; fraction is 0..1 when page count is known, or null when indeterminate.</summary>
+    Task<PdfArchiveResult> ArchiveAsync(string input, string output, PdfALevel level, IProgress<double?>? progress, CancellationToken ct)
+        => ArchiveAsync(input, output, level, ct);
 }

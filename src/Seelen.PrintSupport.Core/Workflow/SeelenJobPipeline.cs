@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Seelen.PrintSupport.Core.Contracts;
 using Seelen.PrintSupport.Core.Diagnostics;
 using Seelen.PrintSupport.Core.Pdfa;
@@ -33,7 +34,8 @@ public sealed class SeelenJobPipeline(
     TimeSpan? budget = null,
     string? pendingDir = null,
     IPdfArchiver? archiver = null,
-    IPdfMetadataWriter? metadataWriter = null)
+    IPdfMetadataWriter? metadataWriter = null,
+    IProgress<JobProgress>? progress = null)
 {
     private const string Op = nameof(SeelenJobPipeline);
     private readonly TimeSpan _budget = budget ?? TimeSpan.FromMinutes(5);
@@ -41,61 +43,115 @@ public sealed class SeelenJobPipeline(
     public async Task RunAsync(IWorkflowJobContext job, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(job);
+        var sw = Stopwatch.StartNew();
         var outcome = JobOutcome.Failed;
         bool completedByUi = false;
         StagedPayload? staged = null;
+        var lastStage = ProgressStage.Receiving;
+        int stageIndex = 1;
+        int stageCount = 1;
+        bool finalSent = false;
+
         try
         {
             var s = settings.Load();
             var routing = Resolve(job.Ticket, s);
-            FileLog.Write($"pipeline: job {job.JobId} type={job.ContentType} uiLaunch={job.IsUiLaunchEnabled} silent={routing.SilentExport}");
+            bool expectConvert = !string.Equals(job.ContentType, PdfStager.Pdf, StringComparison.OrdinalIgnoreCase);
+            bool deferToUi = pendingDir is not null && job.IsUiLaunchEnabled && !routing.SilentExport;
+            bool willArchive = !deferToUi && routing.PdfA && archiver is not null;
+            bool willMetadata = !deferToUi && s.ApplyMetadata && metadataWriter is not null;
+            stageCount = 1 + (expectConvert ? 1 : 0) + (willArchive ? 1 : 0) + (willMetadata ? 1 : 0);
+
+            FileLog.Write($"pipeline: start job={job.JobId} type={job.ContentType} uiLaunch={job.IsUiLaunchEnabled} silent={routing.SilentExport} deferUi={deferToUi} stages={stageCount}");
 
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(_budget);
 
-            // The UI cannot convert XPS, so the PDF is produced here first and the UI only asks where to save it.
-            var pdf = await StageAsPdfAsync(job, s, cts.Token).ConfigureAwait(false);
+            // The UI cannot convert XPS, so the PDF is produced here first and the UI/Tray handles PDF/A, metadata, and saving.
+            var (pdf, wasPdf) = await StageAsPdfAsync(job, s, stageCount, (st, idx, cnt, frac) =>
+            {
+                lastStage = st;
+                stageIndex = idx;
+                stageCount = cnt;
+                ReportProgress(job.JobId, st, idx, cnt, frac, final: false);
+            }, cts.Token).ConfigureAwait(false);
             staged = pdf;
-            FileLog.Write($"pipeline: staged pdf {pdf.Length} bytes");
+            FileLog.Write($"pipeline: staged pdf job={job.JobId} bytes={pdf.Length}");
 
-            // PDF/A is produced before the user is asked where to save. Failure never loses the document:
-            // the regular PDF is delivered and the user is told it is not PDF/A.
-            string? note = null;
-            if (routing.PdfA && archiver is not null)
+            // If sniffed input was already PDF even though ContentType wasn't application/pdf, adjust stage count.
+            if (wasPdf && expectConvert)
             {
-                (pdf, note) = await ArchiveAsync(pdf, s.PdfALevel, cts.Token).ConfigureAwait(false);
-                staged = pdf;
+                stageCount = 1 + (willArchive ? 1 : 0) + (willMetadata ? 1 : 0);
             }
 
-            // Title, author, subject, keywords and language go in last, so they also land in the PDF/A XMP and apply without PDF/A.
-            if (s.ApplyMetadata && metadataWriter is not null)
+            if (deferToUi)
             {
-                (pdf, var metaNote) = await ApplyMetadataAsync(pdf, job.Title, s, cts.Token).ConfigureAwait(false);
-                staged = pdf;
-                note = metaNote is null ? note : note is null ? metaNote : note + " " + metaNote;
-            }
-
-            // UI only when the platform allows it AND the user opted in AND the job is not silent.
-            // Asking where to save is the default behaviour; only silent export and platforms without UI skip it.
-            if (pendingDir is not null && job.IsUiLaunchEnabled && !routing.SilentExport)
-            {
+                ReportProgress(job.JobId, lastStage, stageIndex, stageCount, fraction: null, final: true);
+                finalSent = true;
                 try
                 {
-                    FileLog.Write("pipeline: launching job UI");
-                    pdf = PendingSaveStore.Enqueue(pdf, pendingDir, note);
+                    FileLog.Write($"pipeline: launching job UI job={job.JobId}");
+                    pdf = PendingSaveStore.Enqueue(pdf, pendingDir!, note: null,
+                        new PendingJobInfo(job.JobId, job.ContentType, pdf.Sha256Hex, job.PrinterName));
                     staged = pdf;
+                    _ = SyslogClient.EmitAuditAsync(
+                        new AuditEvent(
+                            "JOB_CAPTURED", job.JobId, "-", "Captured", false, false, "None", null, 0,
+                            InputFormat: job.ContentType,
+                            InputSha256: pdf.Sha256Hex,
+                            OutputSizeBytes: pdf.Length,
+                            UserAccount: AuditEvent.CurrentUserAccount),
+                        s.SyslogEnabled, s.SyslogHost, s.SyslogPort, s.SyslogUseTls);
                     if (await job.LaunchUiAndCompleteAsync(ct).ConfigureAwait(false))
                     {
                         completedByUi = true; // the UI saved (or the user cancelled) and owns the pending file
                         staged = null;
+                        outcome = JobOutcome.Succeeded;
                         return;
                     }
                     SeelenPsaEventSource.Log.Error(Op, "UI launch failed, routing headlessly");
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    SeelenPsaEventSource.Log.Error(Op, "UI launch threw, routing headlessly: " + ex.GetType().Name);
+                    SeelenPsaEventSource.Log.Error(Op, "UI launch failed: " + ex.Message);
                 }
+
+                // Headless fallback: apply PDF/A + metadata before dispatching.
+                willArchive = routing.PdfA && archiver is not null;
+                willMetadata = s.ApplyMetadata && metadataWriter is not null;
+            }
+
+            // PDF/A and metadata for silent/headless jobs (interactive jobs run these in SaveCoordinator after user confirmation).
+            string? note = null;
+            if (willArchive)
+            {
+                stageIndex++;
+                lastStage = ProgressStage.Archiving;
+                FileLog.Write($"pipeline: stage job={job.JobId} Archiving ({stageIndex}/{stageCount})");
+                ReportProgress(job.JobId, ProgressStage.Archiving, stageIndex, stageCount, fraction: null, final: false);
+
+                var archiveProgress = new SyncProgress<double?>(frac =>
+                    ReportProgress(job.JobId, ProgressStage.Archiving, stageIndex, stageCount, frac, final: false));
+                (pdf, note) = await ArchiveAsync(pdf, s.PdfALevel, archiveProgress, cts.Token).ConfigureAwait(false);
+                staged = pdf;
+            }
+
+            // Title, author, subject, keywords and language go in last, so they also land in the PDF/A XMP and apply without PDF/A.
+            if (willMetadata)
+            {
+                stageIndex++;
+                lastStage = ProgressStage.Metadata;
+                FileLog.Write($"pipeline: stage job={job.JobId} Metadata ({stageIndex}/{stageCount})");
+                ReportProgress(job.JobId, ProgressStage.Metadata, stageIndex, stageCount, fraction: null, final: false);
+                (pdf, var metaNote) = await ApplyMetadataAsync(pdf, job.Title, s, cts.Token).ConfigureAwait(false);
+                staged = pdf;
+                note = metaNote is null ? note : note is null ? metaNote : note + " " + metaNote;
+            }
+
+            if (!finalSent)
+            {
+                ReportProgress(job.JobId, lastStage, stageIndex, stageCount, fraction: null, final: true);
+                finalSent = true;
             }
 
             var envelope = new SeelenJobEnvelope(
@@ -112,6 +168,11 @@ public sealed class SeelenJobPipeline(
         catch (OperationCanceledException)
         {
             outcome = JobOutcome.Canceled;
+            if (staged is not null)
+            {
+                PdfStager.TryDelete(staged.Path);
+                staged = null;
+            }
             SeelenPsaEventSource.Log.Error(Op, "canceled or timed out");
         }
         catch (Exception ex)
@@ -121,18 +182,30 @@ public sealed class SeelenJobPipeline(
         }
         finally
         {
+            if (!finalSent)
+                ReportProgress(job.JobId, lastStage, stageIndex, stageCount, fraction: null, final: true);
+
+            FileLog.Write($"pipeline: end job={job.JobId} outcome={outcome} durationMs={sw.ElapsedMilliseconds}");
             if (!completedByUi) job.Complete(outcome);
         }
     }
 
-    private async Task<(StagedPayload Pdf, string Note)> ArchiveAsync(StagedPayload pdf, PdfALevel level, CancellationToken ct)
+    private void ReportProgress(string jobId, ProgressStage stage, int stageIndex, int stageCount, double? fraction, bool final)
+    {
+        if (progress is null) return;
+        try { progress.Report(new JobProgress(jobId, stage, stageIndex, stageCount, fraction, final)); }
+        catch (Exception) { } // fail-open: progress reporting never fails or delays the job
+    }
+
+    private async Task<(StagedPayload Pdf, string Note)> ArchiveAsync(
+        StagedPayload pdf, PdfALevel level, IProgress<double?>? archiveProgress, CancellationToken ct)
     {
         var label = PdfALevels.Label(level);
         var target = Path.Combine(stagingDir, Guid.NewGuid().ToString("N") + ".pdf");
         PdfArchiveResult result;
         try
         {
-            result = await archiver!.ArchiveAsync(pdf.Path, target, level, ct).ConfigureAwait(false);
+            result = await archiver!.ArchiveAsync(pdf.Path, target, level, archiveProgress, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -189,14 +262,19 @@ public sealed class SeelenJobPipeline(
     }
 
     /// <summary>PDF passthrough is used as-is; OXPS goes through the system XpsToPdf converter.</summary>
-    private async Task<StagedPayload> StageAsPdfAsync(IWorkflowJobContext job, SeelenSettings s, CancellationToken ct)
+    private async Task<(StagedPayload Payload, bool WasPdf)> StageAsPdfAsync(
+        IWorkflowJobContext job, SeelenSettings s, int stageCount,
+        Action<ProgressStage, int, int, double?> emit, CancellationToken ct)
     {
+        FileLog.Write($"pipeline: stage job={job.JobId} Receiving (1/{stageCount})");
+        var receiveProgress = new SyncProgress<double?>(frac => emit(ProgressStage.Receiving, 1, stageCount, frac));
+
         StagedInput raw;
         await using (var input = await job.OpenPayloadAsync(ct).ConfigureAwait(false))
         {
             try
             {
-                raw = await PdfStager.StageAsync(input, stagingDir, s.MaxPayloadBytes, ct).ConfigureAwait(false);
+                raw = await PdfStager.StageAsync(input, stagingDir, s.MaxPayloadBytes, receiveProgress, ct).ConfigureAwait(false);
             }
             catch (UnsupportedPayloadException ex)
             {
@@ -206,7 +284,14 @@ public sealed class SeelenJobPipeline(
         }
         SeelenPsaEventSource.Log.JobInputFormat(job.ContentType, raw.ContentType);
 
-        if (raw.IsPdf) return await PdfStager.SealPdfAsync(raw.Path, ct).ConfigureAwait(false);
+        if (raw.IsPdf)
+        {
+            try { return (await PdfStager.SealPdfAsync(raw.Path, ct).ConfigureAwait(false), true); }
+            catch { PdfStager.TryDelete(raw.Path); throw; }
+        }
+
+        FileLog.Write($"pipeline: stage job={job.JobId} Converting (2/{stageCount})");
+        emit(ProgressStage.Converting, 2, stageCount, null);
 
         var pdfPath = Path.Combine(stagingDir, Guid.NewGuid().ToString("N") + ".pdf");
         try
@@ -227,10 +312,11 @@ public sealed class SeelenJobPipeline(
             }
             var sealedPdf = await PdfStager.SealPdfAsync(pdfPath, ct).ConfigureAwait(false);
             PdfStager.TryDelete(raw.Path);
-            return sealedPdf;
+            return (sealedPdf, false);
         }
         catch
         {
+            PdfStager.TryDelete(raw.Path);
             PdfStager.TryDelete(pdfPath);
             throw;
         }
@@ -247,5 +333,11 @@ public sealed class SeelenJobPipeline(
         {
             for (int i = 0; i < span.Length; i++) span[i] = char.IsControl(src[i]) ? ' ' : src[i];
         });
+    }
+
+    /// <summary>Synchronous IProgress&lt;T&gt; so reports arrive in order without SynchronizationContext hopping.</summary>
+    private sealed class SyncProgress<T>(Action<T> handler) : IProgress<T>
+    {
+        public void Report(T value) => handler(value);
     }
 }

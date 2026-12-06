@@ -47,8 +47,8 @@ public sealed partial class SettingsWindow : Window
         {
             p.IsMaximizable = false;
             p.IsMinimizable = ownerWindowId.Value == 0;
-            if (ownerWindowId.Value != 0) p.IsAlwaysOnTop = true;
         }
+        AppPreferencesRuntime.RegisterWindow(this, alwaysOnTopEligible: ownerWindowId.Value != 0);
         Title = Res.Get("WindowTitle");
         Closed += OnClosed;
         appWindow.Closing += (sender, args) =>
@@ -103,6 +103,7 @@ public sealed partial class SettingsWindow : Window
 
     public void ShowAndActivate()
     {
+        _vm.ReloadProfiles();
         AppWindow.Show();
         ActivateForeground();
     }

@@ -1,4 +1,7 @@
 using System.Text.Json.Serialization;
+using Seelen.PrintSupport.Core.Diagnostics;
+using Seelen.PrintSupport.Core.Profiles;
+using Seelen.PrintSupport.Core.Workflow;
 
 namespace Seelen.PrintSupport.Core.Contracts;
 
@@ -23,4 +26,8 @@ public sealed record SeelenJobEnvelope(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(SeelenJobEnvelope))]
+[JsonSerializable(typeof(PrintProfileSet))]
+[JsonSerializable(typeof(OaisSidecar))]
+[JsonSerializable(typeof(AuditEvent))]
+[JsonSerializable(typeof(PendingJobInfo))]
 internal sealed partial class SeelenJson : JsonSerializerContext;

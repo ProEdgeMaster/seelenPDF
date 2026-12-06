@@ -44,15 +44,29 @@ public static class PdfStager
     }
 
     /// <summary>Streams the input to disk through a PipeReader (no whole-file buffering), sniffing the format.</summary>
-    public static async Task<StagedInput> StageAsync(Stream input, string stagingDir, long maxBytes, CancellationToken ct)
+    public static Task<StagedInput> StageAsync(Stream input, string stagingDir, long maxBytes, CancellationToken ct)
+        => StageAsync(input, stagingDir, maxBytes, progress: null, ct);
+
+    /// <summary>Streams the input to disk through a PipeReader, optionally reporting 0..1 fraction when total length is known.</summary>
+    public static async Task<StagedInput> StageAsync(
+        Stream input, string stagingDir, long maxBytes, IProgress<double?>? progress, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(input);
         Directory.CreateDirectory(stagingDir);
         var id = Guid.NewGuid().ToString("N");
         var partPath = Path.Combine(stagingDir, id + ".part");
 
+        long? knownLength = null;
+        if (input.CanSeek)
+        {
+            try { if (input.Length > 0) knownLength = input.Length; }
+            catch (NotSupportedException) { }
+        }
+        progress?.Report(knownLength.HasValue ? 0.0 : null);
+
         var reader = PipeReader.Create(input, new StreamPipeReaderOptions(bufferSize: 64 * 1024, leaveOpen: true));
         long total = 0;
+        double lastReported = -1.0;
         string? contentType = null;
         var head = new byte[SniffLength];
         try
@@ -90,11 +104,22 @@ public static class PdfStager
                     if (total > maxBytes)
                         throw new InvalidDataException($"Payload exceeds the {maxBytes} byte limit.");
 
+                    if (knownLength is > 0 && progress is not null)
+                    {
+                        var frac = Math.Clamp((double)total / knownLength.Value, 0.0, 1.0);
+                        if (frac - lastReported >= 0.01 || (frac >= 1.0 && lastReported < 1.0))
+                        {
+                            lastReported = frac;
+                            progress.Report(frac);
+                        }
+                    }
+
                     reader.AdvanceTo(buffer.End);
                     if (result.IsCompleted) break;
                 }
                 if (contentType is null) throw new UnsupportedPayloadException("empty");
                 await file.FlushAsync(ct).ConfigureAwait(false);
+                if (knownLength is > 0 && lastReported < 1.0) progress?.Report(1.0);
             }
             var finalPath = Path.Combine(stagingDir, id + (contentType == Pdf ? ".pdf" : ".oxps"));
             File.Move(partPath, finalPath, overwrite: false);

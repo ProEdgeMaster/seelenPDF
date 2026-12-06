@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Seelen.PrintSupport.Core.Ipp;
+using Seelen.PrintSupport.Core.Profiles;
 using Seelen.PrintSupport.Core.Schema;
 using Seelen.PrintSupport.Core.Settings;
 
@@ -10,32 +11,40 @@ namespace Seelen.PrintSupport.App;
 public sealed record Choice(string Key, string Label);
 public sealed record SupplyItem(string Label, double Percent, string Display);
 
+public sealed partial class InstalledPrinterItem(string printerName) : ObservableObject
+{
+    public string PrinterName { get; } = printerName;
+    public string ProfileAutomationName => Res.Get("PrinterProfileAutomation", PrinterName);
+    public string RemoveAutomationName => Res.Get("PrinterRemoveAutomation", PrinterName);
+    [ObservableProperty] public partial PrintProfile? SelectedProfile { get; set; }
+}
+
 public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 {
     private readonly ISettingsSession _session;
     private readonly IIppAttributeService _ipp;
     private readonly ISettingsStore _store;
+    private readonly IProfileStore _profileStore;
     private readonly CancellationTokenSource _cts = new();
+    private EffectiveSettings _effective = new(new SeelenSettings(), new Dictionary<string, SettingSource>());
+    private bool _loadingProfiles;
     private string? _initialSides;
     private string? _initialQuality;
     private Snapshot _baseline;
 
     /// <summary>Everything the user can edit, to know whether there is anything unsaved.</summary>
-    private sealed record Snapshot(bool AutoRoute, bool PdfA, bool SilentExport, bool Watermark, string WatermarkText,
-                                   string PdfALevel, string? Sides, string? Quality,
-                                   bool ApplyMetadata, string Author, string Subject, string Keywords, string LanguageKey, string CustomLanguage);
+    private sealed record Snapshot(bool AutoRoute, bool Watermark, string WatermarkText,
+                                   string? Sides, string? Quality, string? ProfileId);
 
-    public SettingsViewModel(ISettingsSession session, IIppAttributeService ipp, ISettingsStore store)
+    public SettingsViewModel(ISettingsSession session, IIppAttributeService ipp, ISettingsStore store, IProfileStore? profileStore = null)
     {
         _session = session;
         _ipp = ipp;
         _store = store;
+        _profileStore = profileStore ?? new FileProfileStore();
         PrinterName = session.PrinterName;
         DocumentTitle = session.DocumentTitle;
         StateText = Res.Get("StateReading");
-        PdfALevelChoices = new(PdfALevels.All.Select(l => new Choice(l.ToString(), PdfALevels.Label(l))));
-        LanguageChoices = LanguageOptions.Build();
-        SelectedLanguage = LanguageChoices[0];
         _baseline = Capture();
     }
 
@@ -48,8 +57,11 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     public ObservableCollection<Choice> SidesChoices { get; } = [];
     public ObservableCollection<Choice> QualityChoices { get; } = [];
     public ObservableCollection<string> LoadedMedia { get; } = [];
-    public ObservableCollection<Choice> PdfALevelChoices { get; }
-    public ObservableCollection<Choice> LanguageChoices { get; }
+    public ObservableCollection<PrintProfile> Profiles { get; } = [];
+
+    [ObservableProperty] public partial PrintProfile? SelectedProfile { get; set; }
+    [ObservableProperty] public partial bool CanChangeProfile { get; set; } = true;
+    [ObservableProperty] public partial string ProfileSummary { get; set; } = "";
 
     [ObservableProperty] public partial string PrinterName { get; set; }
 
@@ -68,133 +80,48 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     public bool HasPrintOptions => HasSides || HasQuality;
 
     [ObservableProperty] public partial bool AutoRoute { get; set; }
-    [ObservableProperty] public partial bool PdfA { get; set; }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(PdfALevelDescription))]
-    public partial Choice? SelectedPdfALevel { get; set; }
+    [ObservableProperty] public partial bool HasManagedSettings { get; set; }
+    [ObservableProperty] public partial bool CanEditAutoRoute { get; set; } = true;
 
-    public string PdfALevelDescription =>
-        SelectedPdfALevel is { } c ? Res.Get("PdfADesc_" + c.Key) : "";
-
-    private PdfALevel CurrentPdfALevel =>
-        Enum.TryParse<PdfALevel>(SelectedPdfALevel?.Key, out var l) ? l : PdfALevel.PdfA2b;
-
-    [ObservableProperty] public partial bool SilentExport { get; set; }
     [ObservableProperty] public partial bool Watermark { get; set; }
     [ObservableProperty] public partial string WatermarkText { get; set; } = "";
     [ObservableProperty] public partial Choice? SelectedSides { get; set; }
     [ObservableProperty] public partial Choice? SelectedQuality { get; set; }
-
-    // Document metadata and language (written into the PDF; the PDF is still not tagged, so this is not PDF/UA).
-    private const string OtherLanguage = "other";
-    [ObservableProperty] public partial bool ApplyMetadata { get; set; } = true;
-    [ObservableProperty] public partial string DocAuthor { get; set; } = "";
-    [ObservableProperty] public partial string DocSubject { get; set; } = "";
-    [ObservableProperty] public partial string DocKeywords { get; set; } = "";
-    [ObservableProperty] public partial string CustomLanguage { get; set; } = "";
-
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsOtherLanguage))]
-    public partial Choice? SelectedLanguage { get; set; }
-
-    public bool IsOtherLanguage => SelectedLanguage?.Key == OtherLanguage;
-
-    /// <summary>"" = follow Windows, otherwise a BCP 47 code.</summary>
-    private string CurrentLanguage => SelectedLanguage?.Key switch
-    {
-        null or "" => "",
-        OtherLanguage => CustomLanguage.Trim(),
-        var k => k,
-    };
-
-    private void SelectLanguage(string saved)
-    {
-        if (string.IsNullOrEmpty(saved)) { SelectedLanguage = LanguageChoices[0]; CustomLanguage = ""; return; }
-        var known = LanguageChoices.FirstOrDefault(c => c.Key == saved);
-        if (known is not null) { SelectedLanguage = known; CustomLanguage = ""; return; }
-        SelectedLanguage = LanguageChoices.First(c => c.Key == OtherLanguage);
-        CustomLanguage = saved;
-    }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorMessage { get; set; }
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
-    /// <summary>True when opened outside a print dialog: the window then manages the virtual printer itself.</summary>
-    public bool ShowVirtualPrinter => _session.IsStandalone;
-
-    [ObservableProperty] public partial string VirtualPrinterStatus { get; set; } = "";
-
     public bool IsDirty => Capture() != _baseline;
 
-    private Snapshot Capture() => new(AutoRoute, PdfA, SilentExport, Watermark, WatermarkText.Trim(),
-        CurrentPdfALevel.ToString(), SelectedSides?.Key, SelectedQuality?.Key,
-        ApplyMetadata, DocAuthor.Trim(), DocSubject.Trim(), DocKeywords.Trim(), SelectedLanguage?.Key ?? "", IsOtherLanguage ? CustomLanguage.Trim() : "");
-
-    [RelayCommand]
-    private async Task InstallVirtualPrinterAsync()
-    {
-        IsBusy = true;
-        try
-        {
-            var r = await VirtualPrinterInstaller.InstallAsync(_cts.Token);
-            VirtualPrinterStatus = r.Message;
-            StateText = VirtualPrinterState();
-        }
-        finally { IsBusy = false; }
-    }
-
-    [RelayCommand]
-    private async Task RemoveVirtualPrinterAsync()
-    {
-        IsBusy = true;
-        try
-        {
-            var r = await VirtualPrinterInstaller.RemoveAsync(_cts.Token);
-            VirtualPrinterStatus = r.Message;
-            StateText = VirtualPrinterState();
-        }
-        finally { IsBusy = false; }
-    }
+    private Snapshot Capture() => new(AutoRoute, Watermark, WatermarkText.Trim(),
+        SelectedSides?.Key, SelectedQuality?.Key, SelectedProfile?.Id);
 
     public async Task LoadAsync()
     {
         IsBusy = true;
         try
         {
-            if (ShowVirtualPrinter)
+            if (_session.IsStandalone && !VirtualPrinterInstaller.IsInstalled() && !VirtualPrinterInstaller.IsProvisioned)
             {
-                // Standalone launch. The queue is created automatically only the first time for this user
-                // (the package normally does it); a queue that was removed later is not recreated behind their back.
-                if (VirtualPrinterInstaller.IsInstalled())
-                {
-                    VirtualPrinterInstaller.IsProvisioned = true;
-                    VirtualPrinterStatus = Res.Get("VpInstalled");
-                }
-                else if (!VirtualPrinterInstaller.IsProvisioned)
-                {
-                    var r = await VirtualPrinterInstaller.InstallAsync(_cts.Token);
-                    VirtualPrinterStatus = r.Message;
-                }
-                else
-                {
-                    VirtualPrinterStatus = Res.Get("VpNotInstalled");
-                }
+                await VirtualPrinterInstaller.InstallAsync(_cts.Token);
             }
 
-            var d = _store.Load();
+            var effective = _store.LoadEffective();
+            _effective = effective;
+            var d = effective.Values;
+            HasManagedSettings = effective.HasPolicies;
+            CanEditAutoRoute = !effective.IsLocked(SettingKeys.AutoRoute);
+            CanChangeProfile = !effective.IsLocked(SettingKeys.DefaultProfileId)
+                               && !(effective.IsLocked(SettingKeys.LockProfileSelection) && d.LockProfileSelection);
+
             var sel = _session.ReadSelection();
-            AutoRoute = sel?.AutoRoute ?? d.AutoRoute;
-            PdfA = sel?.PdfA ?? d.PdfA;
-            SelectedPdfALevel = PdfALevelChoices.FirstOrDefault(c => c.Key == d.PdfALevel.ToString()) ?? PdfALevelChoices[0];
-            SilentExport = sel?.SilentExport ?? d.SilentExport;
+            AutoRoute = CanEditAutoRoute ? (sel?.AutoRoute ?? d.AutoRoute) : d.AutoRoute;
             Watermark = sel?.Watermark ?? d.Watermark;
             WatermarkText = sel?.WatermarkText ?? d.WatermarkText;
-            ApplyMetadata = d.ApplyMetadata;
-            DocAuthor = d.DocAuthor;
-            DocSubject = d.DocSubject;
-            DocKeywords = d.DocKeywords;
-            SelectLanguage(d.DocLanguage);
+            LoadProfilesIntoView(sel);
 
             if (_session.Printer is null)
             {
@@ -320,8 +247,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private string? Validate()
     {
         if (Watermark && string.IsNullOrWhiteSpace(WatermarkText)) return Res.Get("ErrWatermarkEmpty");
-        if (PdfA && !AutoRoute && !SilentExport) return Res.Get("ErrPdfaDestination");
-        if (ApplyMetadata && IsOtherLanguage && !DocumentMetadata.IsValidLanguage(CustomLanguage.Trim())) return Res.Get("ErrLanguageInvalid");
         return null;
     }
 
@@ -331,16 +256,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         var d = new SeelenSettings();
         ErrorMessage = null;
         AutoRoute = d.AutoRoute;
-        PdfA = d.PdfA;
-        SelectedPdfALevel = PdfALevelChoices.FirstOrDefault(c => c.Key == d.PdfALevel.ToString()) ?? PdfALevelChoices[0];
-        SilentExport = d.SilentExport;
         Watermark = d.Watermark;
         WatermarkText = d.WatermarkText;
-        ApplyMetadata = d.ApplyMetadata;
-        DocAuthor = d.DocAuthor;
-        DocSubject = d.DocSubject;
-        DocKeywords = d.DocKeywords;
-        SelectLanguage(d.DocLanguage);
         if (_declaredSides) SelectedSides = SidesChoices.FirstOrDefault(c => c.Key == d.Sides);
         if (_declaredQuality)
             SelectedQuality = QualityChoices.FirstOrDefault(c => c.Key == d.ResolutionDpi.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -352,7 +269,15 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         ErrorMessage = Validate();
         if (ErrorMessage is not null) return;
 
-        var selection = new SeelenTicketSelection(AutoRoute, PdfA, SilentExport, Watermark, WatermarkText);
+        var activeProfile = SelectedProfile is not null
+            ? FileProfileStore.ApplyPolicies(SelectedProfile, _effective)
+            : _profileStore.ResolveActive(_effective);
+        var selection = new SeelenTicketSelection(
+            AutoRoute,
+            activeProfile.Pdf.PdfA && (AutoRoute || activeProfile.AutoSave.Enabled),
+            activeProfile.AutoSave.Enabled,
+            Watermark,
+            WatermarkText);
         var layout = new PrintLayout(
             _declaredQuality && int.TryParse(SelectedQuality?.Key, out var dpi) ? dpi : null,
             _declaredSides ? SelectedSides?.Key : null);
@@ -376,17 +301,18 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             var current = _store.Load();
             _store.Save(current with
             {
-                AutoRoute = AutoRoute, PdfA = PdfA, SilentExport = SilentExport,
-                Watermark = Watermark, WatermarkText = WatermarkText.Trim(),
-                PdfALevel = CurrentPdfALevel,
+                AutoRoute = AutoRoute,
+                Watermark = Watermark,
+                WatermarkText = WatermarkText.Trim(),
                 ResolutionDpi = layout.ResolutionDpi ?? current.ResolutionDpi,
                 Sides = layout.Sides ?? current.Sides,
-                ApplyMetadata = ApplyMetadata,
-                DocAuthor = DocumentMetadata.Clean(DocAuthor, DocumentMetadata.MaxAuthor),
-                DocSubject = DocumentMetadata.Clean(DocSubject, DocumentMetadata.MaxSubject),
-                DocKeywords = DocumentMetadata.Clean(DocKeywords, DocumentMetadata.MaxKeywords),
-                DocLanguage = DocumentMetadata.NormalizeLanguage(CurrentLanguage),
             });
+
+            if (SelectedProfile is not null)
+            {
+                var set = _profileStore.Load();
+                _profileStore.Save(new PrintProfileSet(SelectedProfile.Id, set.Profiles, set.PrinterProfiles));
+            }
 
             // Only values that came from a real IPP printer are sent back to it (the declared ones are PDC options).
             if (_session.IsUserDefaultsMode && _session.Printer is not null && HasTelemetry)
@@ -433,19 +359,56 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         var b = _baseline;
         ErrorMessage = null;
         AutoRoute = b.AutoRoute;
-        PdfA = b.PdfA;
-        SilentExport = b.SilentExport;
         Watermark = b.Watermark;
         WatermarkText = b.WatermarkText;
-        ApplyMetadata = b.ApplyMetadata;
-        DocAuthor = b.Author;
-        DocSubject = b.Subject;
-        DocKeywords = b.Keywords;
-        SelectedLanguage = LanguageChoices.FirstOrDefault(c => c.Key == b.LanguageKey) ?? LanguageChoices[0];
-        CustomLanguage = b.CustomLanguage;
-        SelectedPdfALevel = PdfALevelChoices.FirstOrDefault(c => c.Key == b.PdfALevel) ?? PdfALevelChoices[0];
         SelectedSides = SidesChoices.FirstOrDefault(c => c.Key == b.Sides);
         SelectedQuality = QualityChoices.FirstOrDefault(c => c.Key == b.Quality);
+        if (!string.IsNullOrEmpty(b.ProfileId))
+            SelectedProfile = Profiles.FirstOrDefault(p => p.Id == b.ProfileId) ?? SelectedProfile;
+    }
+
+    public void ReloadProfiles()
+    {
+        LoadProfilesIntoView(_session.ReadSelection());
+        _baseline = Capture();
+    }
+
+    private void LoadProfilesIntoView(SeelenTicketSelection? sel)
+    {
+        _loadingProfiles = true;
+        try
+        {
+            var set = _profileStore.Load();
+            var active = _profileStore.ResolveActive(_effective);
+            Profiles.Clear();
+            foreach (var p in set.Profiles) Profiles.Add(p);
+
+            SelectedProfile = Profiles.FirstOrDefault(p => p.Id == active.Id) ?? Profiles[0];
+            ApplyProfileToFields(active);
+        }
+        finally
+        {
+            _loadingProfiles = false;
+        }
+    }
+
+    partial void OnSelectedProfileChanged(PrintProfile? value)
+    {
+        if (_loadingProfiles || value is null) return;
+        ApplyProfileToFields(FileProfileStore.ApplyPolicies(value, _effective));
+    }
+
+    private void ApplyProfileToFields(PrintProfile p)
+    {
+        var parts = new List<string>
+        {
+            p.Pdf.PdfA ? PdfALevels.Label(p.Pdf.PdfALevel) : "PDF"
+        };
+        if (p.EffectiveOcr.Enabled) parts.Add("OCR");
+        if (p.AutoSave.Enabled) parts.Add(Res.Get("NavAutoSave.Content"));
+        if (!p.Pdf.PdfA && p.EffectiveSecurity.Encrypt) parts.Add(p.EffectiveSecurity.EncryptionLevel == PdfEncryptionLevel.Aes128 ? "AES-128" : "AES-256");
+        if (p.EffectiveArchival.EmitOaisSidecar) parts.Add("OAIS");
+        ProfileSummary = string.Join(" · ", parts);
     }
 
     public void Dispose()

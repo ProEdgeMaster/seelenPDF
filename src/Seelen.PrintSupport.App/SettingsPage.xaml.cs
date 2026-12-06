@@ -17,13 +17,20 @@ public sealed partial class SettingsPage : Page
         ViewModel = viewModel;
         ViewModel.ConfirmDiscard = ConfirmDiscardAsync;
         InitializeComponent();
-        // A language error lives inside the collapsed group: open it so the field to fix is visible.
-        ViewModel.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(SettingsViewModel.ErrorMessage) && ViewModel.ErrorMessage == Res.Get("ErrLanguageInvalid"))
-                MetadataExpander.IsExpanded = true;
-        };
         Loaded += async (_, _) => await ViewModel.LoadAsync();
+    }
+
+    private ProfilesWindow? _profilesWindow;
+
+    private void OnOpenProfiles(object sender, RoutedEventArgs e)
+    {
+        if (_profilesWindow is null)
+            _profilesWindow = new ProfilesWindow(() =>
+            {
+                _profilesWindow = null;
+                ViewModel.ReloadProfiles();
+            });
+        _profilesWindow.ShowAndActivate();
     }
 
     /// <summary>"Discard your changes?" The safe answer (keep editing) is the default and the Escape action.</summary>

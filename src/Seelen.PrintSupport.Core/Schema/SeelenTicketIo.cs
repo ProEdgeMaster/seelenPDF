@@ -42,6 +42,8 @@ public static class SeelenTicketIo
         ArgumentNullException.ThrowIfNull(s);
         var caps = ticket.GetCapabilities();
         bool hasSeelenSchema = caps.GetFeature(PrintSchemaNames.Features.AutoRoute, PrintSchemaNames.SeelenUri) is not null;
+        bool xmlChanged = false;
+
         if (hasSeelenSchema)
         {
             Select(caps, PrintSchemaNames.Features.AutoRoute, s.AutoRoute);
@@ -55,11 +57,18 @@ public static class SeelenTicketIo
                     : PrintSchemaNames.WatermarkEmptySentinel;
                 ticket.SetParameterInitializerAsString(PrintSchemaNames.Features.WatermarkText, PrintSchemaNames.SeelenUri, textToWrite);
             }
-            await ticket.NotifyXmlChangedAsync().AsTask(ct).ConfigureAwait(false);
+            xmlChanged = true;
         }
 
-        if (layout is not null) ApplyLayout(caps, layout);
+        if (layout is not null && (layout.ResolutionDpi is not null || layout.Sides is not null))
+        {
+            ApplyLayout(caps, layout);
+            xmlChanged = true;
+        }
 
+        if (!xmlChanged) return true;
+
+        await ticket.NotifyXmlChangedAsync().AsTask(ct).ConfigureAwait(false);
         var validation = await ticket.ValidateAsync().AsTask(ct).ConfigureAwait(false);
         return validation.Validated;
     }

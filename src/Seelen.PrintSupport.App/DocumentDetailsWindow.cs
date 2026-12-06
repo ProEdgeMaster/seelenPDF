@@ -28,7 +28,8 @@ internal sealed partial class DocumentDetailsWindow : Window
         SettingsWindow.SizeForDisplay(AppWindow, hwnd, widthDip: 520, heightDip: 640);
         AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
         AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
-        if (AppWindow.Presenter is OverlappedPresenter p) { p.IsMaximizable = false; p.IsMinimizable = false; p.IsAlwaysOnTop = true; }
+        if (AppWindow.Presenter is OverlappedPresenter p) { p.IsMaximizable = false; p.IsMinimizable = false; }
+        AppPreferencesRuntime.RegisterWindow(this, alwaysOnTopEligible: true);
         AppWindow.Closing += (_, _) => Answer(null); // the close button counts as cancel
         Activate();
         SetForegroundWindow(hwnd);

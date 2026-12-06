@@ -18,7 +18,8 @@ public sealed class PrintSupportWorkflowTask : IBackgroundTask
     private readonly ISettingsStore _settings = new LocalSettingsStore();
     private readonly ISeelenWorkflowDispatcher _dispatcher;
     private readonly string _stagingDir = Path.Combine(ApplicationData.Current.LocalCacheFolder.Path, "staging");
-    private readonly SeelenJobPipeline _pipeline;
+    private readonly Core.Pdfa.IPdfArchiver? _archiver;
+    private readonly Core.Pdfa.IPdfMetadataWriter _metadataWriter = new Core.Pdfa.ITextMetadataWriter();
 
     private BackgroundTaskDeferral? _deferral;
     private PrintWorkflowJobBackgroundSession? _jobSession;
@@ -31,9 +32,7 @@ public sealed class PrintSupportWorkflowTask : IBackgroundTask
     {
         FileLog.Write("PrintSupportWorkflowTask constructed");
         _dispatcher = new ResilientSeelenDispatcher(new NamedPipeSeelenDispatcher(), new FolderSeelenDispatcher(_settings));
-        _pipeline = new SeelenJobPipeline(_settings, _dispatcher, _stagingDir, pendingDir: PendingSaveStore.DefaultDir,
-            archiver: Core.Pdfa.PdfArchiverFactory.CreateDefault(_stagingDir),
-            metadataWriter: new Core.Pdfa.ITextMetadataWriter());
+        _archiver = Core.Pdfa.PdfArchiverFactory.CreateDefault(_stagingDir);
     }
 
     public void Run(IBackgroundTaskInstance taskInstance)
@@ -81,9 +80,15 @@ public sealed class PrintSupportWorkflowTask : IBackgroundTask
         Interlocked.Increment(ref _inFlight);
         try
         {
+            FileLog.Configure(_settings.Load());
             FileLog.Write("VirtualPrinterDataAvailable");
             var ctx = new VirtualPrinterJobContext(args, SafePrinterName(sender));
-            await _pipeline.RunAsync(ctx, _shutdown.Token).ConfigureAwait(false);
+            var pipeline = new SeelenJobPipeline(
+                _settings, _dispatcher, _stagingDir,
+                pendingDir: PendingSaveStore.DefaultDir,
+                archiver: _archiver,
+                metadataWriter: _metadataWriter);
+            await pipeline.RunAsync(ctx, _shutdown.Token).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -105,6 +110,7 @@ public sealed class PrintSupportWorkflowTask : IBackgroundTask
         try
         {
             var s = _settings.Load();
+            FileLog.Configure(s);
 
             // No UI here: there is nothing to ask for a physical printer, and a UI launch would end the job
             // without ever forwarding it to the printer. The Save as prompt belongs to the virtual printer only.
