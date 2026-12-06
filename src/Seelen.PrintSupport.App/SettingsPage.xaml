@@ -5,118 +5,240 @@
     xmlns:local="using:Seelen.PrintSupport.App"
     Background="Transparent">
 
-    <Grid Padding="16,0,16,16" RowSpacing="8">
+    <!-- Order = importance: destination, archiving, watermark, printer options, then technical status. Actions stay pinned at the bottom. -->
+    <Grid Padding="20,0,20,16" RowSpacing="8">
         <Grid.RowDefinitions>
-            <RowDefinition Height="40" />
+            <RowDefinition Height="Auto" MinHeight="48" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="TitleBarRegion" Grid.Row="0">
-            <TextBlock VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}"
-                       Text="{x:Bind ViewModel.PrinterName, Mode=OneWay}" />
-        </Grid>
+        <StackPanel x:Name="TitleBarRegion" Grid.Row="0" Spacing="2" Padding="0,10,140,4">
+            <TextBlock x:Uid="PageTitle" AutomationProperties.HeadingLevel="Level1"
+                       Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind ViewModel.PrinterName, Mode=OneWay}" TextWrapping="Wrap"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <TextBlock Text="{x:Bind ViewModel.DocumentTitle, Mode=OneWay}" TextWrapping="Wrap"
+                       Visibility="{x:Bind ViewModel.HasDocumentTitle, Mode=OneWay}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
 
         <ProgressBar Grid.Row="1" IsIndeterminate="True"
-                     Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                     Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                     AutomationProperties.Name="{x:Bind ViewModel.StateText, Mode=OneWay}" />
 
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="12">
+        <!-- The scrollbar sits in the page's right gutter, so content edges line up with the footer. -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" IsTabStop="False" Margin="0,0,-16,0">
+            <StackPanel Spacing="24" Padding="0,8,16,8">
 
-                <Border Padding="12" CornerRadius="8"
-                        Visibility="{x:Bind ViewModel.ShowVirtualPrinter}"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Virtual printer" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                        <TextBlock Text="{x:Bind ViewModel.VirtualPrinterStatus, Mode=OneWay}" TextWrapping="Wrap" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="Install / reinstall" Command="{x:Bind ViewModel.InstallVirtualPrinterCommand}" />
-                            <Button Content="Remove" Command="{x:Bind ViewModel.RemoveVirtualPrinterCommand}" />
-                        </StackPanel>
+                <!-- 1. Destination -->
+                <StackPanel Spacing="8">
+                    <TextBlock x:Uid="SecDestination" AutomationProperties.HeadingLevel="Level2"
+                               FontSize="16" FontWeight="SemiBold" />
+                    <Grid ColumnSpacing="12" MinHeight="32">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="AutoRouteLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <ToggleSwitch x:Uid="AutoRouteToggle" Grid.Column="1" MinWidth="0" MinHeight="32" Margin="0,0,-12,0" OnContent="" OffContent=""
+                                      IsOn="{x:Bind ViewModel.AutoRoute, Mode=TwoWay}" />
+                    </Grid>
+                    <Grid ColumnSpacing="12" MinHeight="32">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="SilentExportLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <ToggleSwitch x:Uid="SilentExportToggle" Grid.Column="1" MinWidth="0" MinHeight="32" Margin="0,0,-12,0" OnContent="" OffContent=""
+                                      IsOn="{x:Bind ViewModel.SilentExport, Mode=TwoWay}" />
+                    </Grid>
+                    <TextBlock x:Uid="SilentExportHint" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+
+                <!-- 2. Archiving -->
+                <StackPanel Spacing="8">
+                    <TextBlock x:Uid="SecArchive" AutomationProperties.HeadingLevel="Level2"
+                               FontSize="16" FontWeight="SemiBold" />
+                    <Grid ColumnSpacing="12" MinHeight="32">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="PdfALabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <ToggleSwitch x:Uid="PdfAToggle" Grid.Column="1" MinWidth="0" MinHeight="32" Margin="0,0,-12,0" OnContent="" OffContent=""
+                                      IsOn="{x:Bind ViewModel.PdfA, Mode=TwoWay}" />
+                    </Grid>
+                    <TextBlock x:Uid="PdfAHint" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.PdfA, Mode=OneWay}">
+                        <ComboBox x:Uid="PdfALevelCombo" HorizontalAlignment="Stretch" MinHeight="32" DisplayMemberPath="Label"
+                                  ItemsSource="{x:Bind ViewModel.PdfALevelChoices}"
+                                  SelectedItem="{x:Bind ViewModel.SelectedPdfALevel, Mode=TwoWay}"
+                                  AutomationProperties.HelpText="{x:Bind ViewModel.PdfALevelDescription, Mode=OneWay}" />
+                        <TextBlock Text="{x:Bind ViewModel.PdfALevelDescription, Mode=OneWay}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
-                </Border>
+                </StackPanel>
 
-                <Border Padding="12" CornerRadius="8"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <!-- 3. Metadata: toggle plus every descriptive field and the language, grouped (PDF/UA prerequisites; the PDF itself stays untagged) -->
+                <StackPanel Spacing="8">
+                    <TextBlock x:Uid="SecDocument" AutomationProperties.HeadingLevel="Level2"
+                               FontSize="16" FontWeight="SemiBold" />
+                    <Grid ColumnSpacing="12" MinHeight="32">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="MetadataLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <ToggleSwitch x:Uid="MetadataToggle" Grid.Column="1" MinWidth="0" MinHeight="32" Margin="0,0,-12,0" OnContent="" OffContent=""
+                                      IsOn="{x:Bind ViewModel.ApplyMetadata, Mode=TwoWay}" />
+                    </Grid>
+                    <TextBlock x:Uid="MetadataHint" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <!-- The fields stay out of the way until wanted, like the printer status below. -->
+                    <Expander x:Name="MetadataExpander" x:Uid="MetadataExpander" IsExpanded="False" HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch"
+                              Visibility="{x:Bind ViewModel.ApplyMetadata, Mode=OneWay}">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="{x:Bind ViewModel.StateText, Mode=OneWay}"
-                                   Style="{StaticResource BodyTextBlockStyle}" />
-                        <ItemsControl ItemsSource="{x:Bind ViewModel.Supplies}">
+                        <StackPanel Spacing="4">
+                            <TextBox x:Uid="AuthorBox" MaxLength="128" MinHeight="32"
+                                     Text="{x:Bind ViewModel.DocAuthor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock x:Uid="AuthorHint" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <TextBox x:Uid="SubjectBox" MaxLength="256" MinHeight="32"
+                                 Text="{x:Bind ViewModel.DocSubject, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox x:Uid="KeywordsBox" MaxLength="256" MinHeight="32"
+                                 Text="{x:Bind ViewModel.DocKeywords, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <ComboBox x:Uid="LanguageCombo" HorizontalAlignment="Stretch" MinHeight="32" DisplayMemberPath="Label"
+                                  ItemsSource="{x:Bind ViewModel.LanguageChoices}"
+                                  SelectedItem="{x:Bind ViewModel.SelectedLanguage, Mode=TwoWay}" />
+                        <TextBox x:Uid="LanguageBox" MaxLength="35" MinHeight="32"
+                                 Visibility="{x:Bind ViewModel.IsOtherLanguage, Mode=OneWay}"
+                                 Text="{x:Bind ViewModel.CustomLanguage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock x:Uid="PdfUaHint" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    </Expander>
+                </StackPanel>
+
+                <!-- 4. Watermark -->
+                <StackPanel Spacing="8">
+                    <TextBlock x:Uid="SecWatermark" AutomationProperties.HeadingLevel="Level2"
+                               FontSize="16" FontWeight="SemiBold" />
+                    <Grid ColumnSpacing="12" MinHeight="32">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="WatermarkLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <ToggleSwitch x:Uid="WatermarkToggle" Grid.Column="1" MinWidth="0" MinHeight="32" Margin="0,0,-12,0" OnContent="" OffContent=""
+                                      IsOn="{x:Bind ViewModel.Watermark, Mode=TwoWay}" />
+                    </Grid>
+                    <TextBox x:Uid="WatermarkBox" MaxLength="64" MinHeight="32"
+                             Visibility="{x:Bind ViewModel.Watermark, Mode=OneWay}"
+                             Text="{x:Bind ViewModel.WatermarkText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+
+                <!-- 5. Printer options (only when the printer exposes them) -->
+                <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasPrintOptions, Mode=OneWay}">
+                    <TextBlock x:Uid="SecPrintOptions" AutomationProperties.HeadingLevel="Level2"
+                               FontSize="16" FontWeight="SemiBold" />
+                    <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasQuality, Mode=OneWay}">
+                        <ComboBox x:Uid="QualityCombo" HorizontalAlignment="Stretch" MinHeight="32" DisplayMemberPath="Label"
+                                  ItemsSource="{x:Bind ViewModel.QualityChoices}"
+                                  SelectedItem="{x:Bind ViewModel.SelectedQuality, Mode=TwoWay}" />
+                        <TextBlock x:Uid="QualityHint" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasSides, Mode=OneWay}">
+                        <ComboBox x:Uid="SidesCombo" HorizontalAlignment="Stretch" MinHeight="32" DisplayMemberPath="Label"
+                                  ItemsSource="{x:Bind ViewModel.SidesChoices}"
+                                  SelectedItem="{x:Bind ViewModel.SelectedSides, Mode=TwoWay}" />
+                        <TextBlock x:Uid="SidesHint" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 6. Technical information, collapsed by default -->
+                <Expander x:Uid="PrinterExpander" IsExpanded="False" HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Stretch">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{x:Bind ViewModel.StateText, Mode=OneWay}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.Supplies}" IsTabStop="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="local:SupplyItem">
-                                    <Grid ColumnSpacing="8" Margin="0,2">
+                                    <Grid ColumnSpacing="8" Margin="0,4">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="140" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="40" />
+                                            <ColumnDefinition Width="2*" />
+                                            <ColumnDefinition Width="3*" />
+                                            <ColumnDefinition Width="Auto" MinWidth="40" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{x:Bind Label}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind Label}" TextWrapping="Wrap" />
                                         <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{x:Bind Percent}"
-                                                     VerticalAlignment="Center" />
+                                                     VerticalAlignment="Center"
+                                                     AutomationProperties.Name="{x:Bind Label}" />
                                         <TextBlock Grid.Column="2" Text="{x:Bind Display}" HorizontalAlignment="Right" />
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ItemsControl ItemsSource="{x:Bind ViewModel.LoadedMedia}">
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.LoadedMedia}" IsTabStop="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">
-                                    <TextBlock Text="{x:Bind}" Opacity="0.7" />
+                                    <TextBlock Text="{x:Bind}" TextWrapping="Wrap"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                </Border>
-
-                <Expander Header="Print options" IsExpanded="False" HorizontalAlignment="Stretch"
-                          HorizontalContentAlignment="Stretch"
-                          Visibility="{x:Bind ViewModel.HasTelemetry, Mode=OneWay}">
-                    <StackPanel Spacing="8">
-                        <ComboBox Header="Sides" HorizontalAlignment="Stretch" DisplayMemberPath="Label"
-                                  ItemsSource="{x:Bind ViewModel.SidesChoices}"
-                                  SelectedItem="{x:Bind ViewModel.SelectedSides, Mode=TwoWay}" TabIndex="1" />
-                        <ComboBox Header="Quality" HorizontalAlignment="Stretch" DisplayMemberPath="Label"
-                                  ItemsSource="{x:Bind ViewModel.QualityChoices}"
-                                  SelectedItem="{x:Bind ViewModel.SelectedQuality, Mode=TwoWay}" TabIndex="2" />
-                    </StackPanel>
                 </Expander>
 
-                <TextBlock Text="Seelen workspace" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,4,0,0" />
-                <ToggleSwitch Header="Auto-route to Seelen Workspace" OnContent="On" OffContent="Off"
-                              IsOn="{x:Bind ViewModel.AutoRoute, Mode=TwoWay}" TabIndex="3" />
-                <ToggleSwitch Header="PDF/A archival" OnContent="On" OffContent="Off"
-                              IsOn="{x:Bind ViewModel.PdfA, Mode=TwoWay}" TabIndex="4" />
-                <ToggleSwitch Header="Silent export (no prompts)" OnContent="On" OffContent="Off"
-                              IsOn="{x:Bind ViewModel.SilentExport, Mode=TwoWay}" TabIndex="5" />
-                <ToggleSwitch Header="Custom watermark" OnContent="On" OffContent="Off"
-                              IsOn="{x:Bind ViewModel.Watermark, Mode=TwoWay}" TabIndex="6" />
-                <TextBox Header="Watermark text" MaxLength="64" PlaceholderText="e.g. CONFIDENTIAL"
-                         IsEnabled="{x:Bind ViewModel.Watermark, Mode=OneWay}"
-                         Text="{x:Bind ViewModel.WatermarkText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                         TabIndex="7" />
+                <Expander x:Uid="VirtualPrinterExpander" IsExpanded="False" HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Stretch"
+                          Visibility="{x:Bind ViewModel.ShowVirtualPrinter}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{x:Bind ViewModel.VirtualPrinterStatus, Mode=OneWay}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Uid="InstallButton" MinHeight="32" Command="{x:Bind ViewModel.InstallVirtualPrinterCommand}" />
+                            <Button x:Uid="RemoveButton" MinHeight="32" Command="{x:Bind ViewModel.RemoveVirtualPrinterCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </ScrollViewer>
 
-        <InfoBar Grid.Row="3" Severity="Warning" IsClosable="False"
+        <!-- Errors are announced by screen readers and name the field and the fix. -->
+        <InfoBar x:Name="ErrorBar" x:Uid="ErrorBar" Grid.Row="3" Severity="Error" IsClosable="False"
+                 AutomationProperties.LiveSetting="Assertive"
                  IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
                  Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
 
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Content="Cancel" Command="{x:Bind ViewModel.CancelCommand}" TabIndex="9">
+        <Grid Grid.Row="4" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button x:Uid="ResetButton" MinHeight="32" HorizontalAlignment="Left"
+                    Command="{x:Bind ViewModel.ResetCommand}" />
+            <Button x:Uid="CancelButton" Grid.Column="1" MinHeight="32" MinWidth="88"
+                    Command="{x:Bind ViewModel.CancelCommand}">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="Escape" />
                 </Button.KeyboardAccelerators>
             </Button>
-            <Button Content="Apply" Style="{StaticResource AccentButtonStyle}"
-                    Command="{x:Bind ViewModel.ApplyCommand}" TabIndex="8">
+            <Button x:Uid="ApplyButton" Grid.Column="2" MinHeight="32" MinWidth="88"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Command="{x:Bind ViewModel.ApplyCommand}">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="Enter" Modifiers="Control" />
                 </Button.KeyboardAccelerators>
             </Button>
-        </StackPanel>
+        </Grid>
     </Grid>
 </Page>

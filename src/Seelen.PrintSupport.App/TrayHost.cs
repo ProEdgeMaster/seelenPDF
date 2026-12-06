@@ -42,8 +42,9 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         StartIpp(prompter);
         _ = TrayLink.ServeAsync(async (title, pdf) =>
         {
+            var note = PendingSaveStore.TakeNote(pdf.Path);
             var outcome = await SaveCoordinator.SaveAsync(prompter, title, pdf, _cts.Token).ConfigureAwait(false);
-            if (outcome.Saved && outcome.Location is not null) OnSaved(outcome.Location);
+            if (outcome.Saved && outcome.Location is not null) OnSaved(outcome.Location, note);
             return outcome;
         }, _cts.Token);
         VirtualPrinterInstaller.Diag("Tray started");
@@ -56,6 +57,7 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
     {
         if (!ui.HasThreadAccess) { ui.TryEnqueue(OpenSettings); return; }
         if (_exiting) return;
+        if (_window is { IsAlive: false }) _window = null; // a window closed for real cannot be shown again
         if (_window is null)
         {
             var vm = new SettingsViewModel(new StandaloneSettingsSession(), new IppAttributeService(), new LocalSettingsStore());
@@ -79,7 +81,7 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
             var settings = new LocalSettingsStore();
             var staging = Path.Combine(Windows.Storage.ApplicationData.Current.LocalCacheFolder.Path, "ipp-staging");
             PdfStager.PurgeStale(staging, TimeSpan.FromHours(24));
-            _ipp = new SeelenIppServer(new IppPrinterOptions(), settings, new SaveAsSeelenDispatcher(prompter, OnSaved), staging)
+            _ipp = new SeelenIppServer(new IppPrinterOptions(), settings, new SaveAsSeelenDispatcher(prompter, p => OnSaved(p)), staging)
             { Trace = m => VirtualPrinterInstaller.Diag("IPP " + m) };
             _ipp.Start();
             VirtualPrinterInstaller.Diag("IPP endpoint listening on " + _ipp.PrinterUri);
@@ -122,14 +124,16 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         catch (Exception ex) { VirtualPrinterInstaller.Diag("Notifications unavailable: " + ex.Message); }
     }
 
-    private void OnSaved(string path)
+    private void OnSaved(string path, string? note = null)
     {
         _lastSaved = path;
         try
         {
-            var toast = new AppNotificationBuilder()
+            var builder = new AppNotificationBuilder()
                 .AddText("PDF saved")
-                .AddText(Path.GetFileName(path))
+                .AddText(Path.GetFileName(path));
+            if (!string.IsNullOrWhiteSpace(note)) builder.AddText(note);
+            var toast = builder
                 .AddButton(new AppNotificationButton("Open").AddArgument("a", "open").AddArgument("p", path))
                 .AddButton(new AppNotificationButton("Show in folder").AddArgument("a", "show").AddArgument("p", path))
                 .BuildNotification();
@@ -165,8 +169,16 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
     }
 
     /// <summary>Counts open Save as dialogs so Exit can warn before dropping a document.</summary>
-    private sealed class TrackingPrompter(ISaveLocationPrompter inner, Action<int> track) : ISaveLocationPrompter
+    private sealed class TrackingPrompter(ISaveLocationPrompter inner, Action<int> track) : ISaveLocationPrompter, IDetailsPrompter
     {
+        public async ValueTask<DocumentDetails?> PromptDetailsAsync(DocumentDetails suggested, CancellationToken ct)
+        {
+            if (inner is not IDetailsPrompter t) return suggested;
+            track(+1);
+            try { return await t.PromptDetailsAsync(suggested, ct).ConfigureAwait(false); }
+            finally { track(-1); }
+        }
+
         public async ValueTask<SaveDestination?> PromptAsync(string suggestedFileName, CancellationToken ct)
         {
             track(+1);

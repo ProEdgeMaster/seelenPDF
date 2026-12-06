@@ -10,8 +10,21 @@ namespace Seelen.PrintSupport.App;
 /// "Save as" dialog. It is owned by the settings window when that is visible; otherwise by a short-lived
 /// invisible window so nothing extra appears on screen. The picker always runs on the UI thread.
 /// </summary>
-public sealed class SaveFilePrompter(DispatcherQueue ui, Func<Window?> visibleWindow) : ISaveLocationPrompter
+internal sealed class SaveFilePrompter(DispatcherQueue ui, Func<Window?> visibleWindow) : ISaveLocationPrompter, IDetailsPrompter
 {
+    public async ValueTask<DocumentDetails?> PromptDetailsAsync(DocumentDetails suggested, CancellationToken ct)
+    {
+        var tcs = new TaskCompletionSource<DocumentDetails?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var reg = ct.Register(() => tcs.TrySetCanceled(ct));
+        if (!ui.TryEnqueue(async () =>
+        {
+            try { tcs.TrySetResult(await new DocumentDetailsWindow(suggested).Result); }
+            catch (Exception ex) { tcs.TrySetException(ex); }
+        }))
+            throw new InvalidOperationException("The UI thread is not accepting work.");
+        return await tcs.Task.ConfigureAwait(false);
+    }
+
     public async ValueTask<SaveDestination?> PromptAsync(string suggestedFileName, CancellationToken ct)
     {
         var tcs = new TaskCompletionSource<SaveDestination?>(TaskCreationOptions.RunContinuationsAsynchronously);

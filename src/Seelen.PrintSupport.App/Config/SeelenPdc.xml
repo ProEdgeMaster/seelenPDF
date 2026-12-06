@@ -47,11 +47,25 @@
   </psk:PageOrientation>
 
   <psk:PageResolution psf2:psftype="Feature">
-    <ns0000:ResOption1 psf2:psftype="Option" psf2:default="true">
+    <ns0000:Res150 psf2:psftype="Option" psf2:default="false">
+      <psk:ResolutionX psf2:psftype="ScoredProperty" xsi:type="xsd:integer">150</psk:ResolutionX>
+      <psk:ResolutionY psf2:psftype="ScoredProperty" xsi:type="xsd:integer">150</psk:ResolutionY>
+    </ns0000:Res150>
+    <ns0000:Res300 psf2:psftype="Option" psf2:default="true">
+      <psk:ResolutionX psf2:psftype="ScoredProperty" xsi:type="xsd:integer">300</psk:ResolutionX>
+      <psk:ResolutionY psf2:psftype="ScoredProperty" xsi:type="xsd:integer">300</psk:ResolutionY>
+    </ns0000:Res300>
+    <ns0000:Res600 psf2:psftype="Option" psf2:default="false">
       <psk:ResolutionX psf2:psftype="ScoredProperty" xsi:type="xsd:integer">600</psk:ResolutionX>
       <psk:ResolutionY psf2:psftype="ScoredProperty" xsi:type="xsd:integer">600</psk:ResolutionY>
-    </ns0000:ResOption1>
+    </ns0000:Res600>
   </psk:PageResolution>
+
+  <psk:JobDuplexAllDocumentsContiguously psf2:psftype="Feature">
+    <psk:OneSided psf2:psftype="Option" psf2:default="true"/>
+    <psk:TwoSidedLongEdge psf2:psftype="Option"/>
+    <psk:TwoSidedShortEdge psf2:psftype="Option"/>
+  </psk:JobDuplexAllDocumentsContiguously>
 
   <psk:PageOutputColor psf2:psftype="Feature">
     <psk:Color psf2:psftype="Option" psf2:default="true">

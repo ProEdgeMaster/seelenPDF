@@ -16,6 +16,8 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.*" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.*" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.*" />
+    <!-- Transitive via iText (signature module, unused). It ships the same DLL under lib and runtimes, which MSIX rejects. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" ExcludeAssets="runtime" />
     <ProjectReference Include="..\Seelen.PrintSupport.Core\Seelen.PrintSupport.Core.csproj" />
     <ProjectReference Include="..\Seelen.PrintSupport.BackgroundTasks\Seelen.PrintSupport.BackgroundTasks.csproj" />
   </ItemGroup>
@@ -27,5 +29,20 @@
     <Content Include="Assets\*.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+  </ItemGroup>
+
+  <!--
+    Ghostscript 10.08.0 (AGPL-3.0), run as a separate process for PDF/A. Not committed: see third_party\ghostscript\README.md.
+    Only what pdfwrite needs is packaged; x64 only (no ARM64 build is published).
+  -->
+  <PropertyGroup>
+    <GsRoot>$(MSBuildThisFileDirectory)..\..\third_party\ghostscript\</GsRoot>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Platform)' == 'x64' And Exists('$(GsRoot)bin\gswin64c.exe')">
+    <Content Include="$(GsRoot)bin\gswin64c.exe;$(GsRoot)bin\gsdll64.dll" Link="gs\bin\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(GsRoot)lib\**\*" Link="gs\lib\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(GsRoot)Resource\**\*" Link="gs\Resource\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(GsRoot)iccprofiles\**\*" Link="gs\iccprofiles\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(GsRoot)doc\COPYING" Link="gs\COPYING" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -11,7 +11,7 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="mp uap com desktop desktop4 printsupport printsupport2 rescap">
 
-  <Identity Name="Seelen.PrintSupport" Publisher="CN=Seelen Dev" Version="1.0.25.0" />
+  <Identity Name="Seelen.PrintSupport" Publisher="CN=Seelen Dev" Version="1.0.41.0" />
   <mp:PhoneIdentity PhoneProductId="6c1f0e2a-5a7e-4b53-8d0e-2f6a4b1c9d11" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
@@ -25,7 +25,7 @@
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.26100.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
 
-  <Resources><Resource Language="en-US" /></Resources>
+  <Resources><Resource Language="en-US" /><Resource Language="pt-PT" /></Resources>
 
   <Applications>
     <Application Id="App"

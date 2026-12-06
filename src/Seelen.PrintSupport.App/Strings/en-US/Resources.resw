@@ -5,4 +5,101 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="PrinterName" xml:space="preserve"><value>Seelen Print</value></data>
+  <data name="WindowTitle" xml:space="preserve"><value>Seelen Print</value></data>
+  <data name="PageTitle.Text" xml:space="preserve"><value>Print preferences</value></data>
+  <data name="SecDestination.Text" xml:space="preserve"><value>Destination</value></data>
+  <data name="AutoRouteLabel.Text" xml:space="preserve"><value>Send to Seelen Workspace</value></data>
+  <data name="SilentExportLabel.Text" xml:space="preserve"><value>Silent export (no prompts)</value></data>
+  <data name="SilentExportHint.Text" xml:space="preserve"><value>When off, you choose where to save each document.</value></data>
+  <data name="SecArchive.Text" xml:space="preserve"><value>Archiving</value></data>
+  <data name="PdfALabel.Text" xml:space="preserve"><value>Archive as PDF/A</value></data>
+  <data name="PdfAHint.Text" xml:space="preserve"><value>Converts the document to a long-term archival format (ISO 19005). If that is not possible, it is saved as a regular PDF and you are told.</value></data>
+  <data name="PdfALevelCombo.Header" xml:space="preserve"><value>PDF/A version</value></data>
+  <data name="SecWatermark.Text" xml:space="preserve"><value>Watermark</value></data>
+  <data name="WatermarkLabel.Text" xml:space="preserve"><value>Add a watermark</value></data>
+  <data name="WatermarkBox.Header" xml:space="preserve"><value>Watermark text</value></data>
+  <data name="WatermarkBox.PlaceholderText" xml:space="preserve"><value>e.g. CONFIDENTIAL</value></data>
+  <data name="SecPrintOptions.Text" xml:space="preserve"><value>Print options</value></data>
+  <data name="SidesCombo.Header" xml:space="preserve"><value>Sides</value></data>
+  <data name="QualityCombo.Header" xml:space="preserve"><value>Quality (resolution)</value></data>
+  <data name="PrinterExpander.Header" xml:space="preserve"><value>Printer status</value></data>
+  <data name="VirtualPrinterExpander.Header" xml:space="preserve"><value>Virtual printer</value></data>
+  <data name="InstallButton.Content" xml:space="preserve"><value>Install / reinstall</value></data>
+  <data name="RemoveButton.Content" xml:space="preserve"><value>Remove</value></data>
+  <data name="ResetButton.Content" xml:space="preserve"><value>Reset to defaults</value></data>
+  <data name="CancelButton.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ApplyButton.Content" xml:space="preserve"><value>Apply</value></data>
+  <data name="ErrorBar.Title" xml:space="preserve"><value>Check the settings</value></data>
+  <data name="DiscardTitle" xml:space="preserve"><value>Discard changes?</value></data>
+  <data name="DiscardBody" xml:space="preserve"><value>Your changes have not been applied.</value></data>
+  <data name="DiscardYes" xml:space="preserve"><value>Discard</value></data>
+  <data name="DiscardNo" xml:space="preserve"><value>Keep editing</value></data>
+  <data name="ErrWatermarkEmpty" xml:space="preserve"><value>Enter the watermark text, or turn the watermark off.</value></data>
+  <data name="ErrPdfaDestination" xml:space="preserve"><value>PDF/A needs a destination: turn on "Send to Seelen Workspace" or "Silent export".</value></data>
+  <data name="ErrApply" xml:space="preserve"><value>The settings could not be applied.</value></data>
+  <data name="ErrPrinterRejected" xml:space="preserve"><value>The printer rejected the change: {0}</value></data>
+  <data name="StateReading" xml:space="preserve"><value>Reading printer…</value></data>
+  <data name="StateReady" xml:space="preserve"><value>Ready</value></data>
+  <data name="StatePrinting" xml:space="preserve"><value>Printing</value></data>
+  <data name="StateStopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="StateUnknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="StateTelemetryUnavailable" xml:space="preserve"><value>Printer details unavailable</value></data>
+  <data name="StateVirtualReady" xml:space="preserve"><value>Virtual printer · Ready</value></data>
+  <data name="SidesOne" xml:space="preserve"><value>One-sided</value></data>
+  <data name="SidesLong" xml:space="preserve"><value>Two-sided (long edge)</value></data>
+  <data name="SidesShort" xml:space="preserve"><value>Two-sided (short edge)</value></data>
+  <data name="QualityDraft" xml:space="preserve"><value>Draft</value></data>
+  <data name="QualityNormal" xml:space="preserve"><value>Normal</value></data>
+  <data name="QualityHigh" xml:space="preserve"><value>High</value></data>
+  <data name="QualityOther" xml:space="preserve"><value>Quality {0}</value></data>
+  <data name="VpInstalled" xml:space="preserve"><value>The virtual printer "Seelen Print" is installed.</value></data>
+  <data name="VpNotInstalled" xml:space="preserve"><value>The virtual printer "Seelen Print" is not installed. Use "Install / reinstall" to add it again.</value></data>
+  <data name="PdfADesc_PdfA2b" xml:space="preserve"><value>Visual fidelity. Recommended for general archiving.</value></data>
+  <data name="PdfADesc_PdfA2u" xml:space="preserve"><value>As 2b, plus guaranteed Unicode text (searchable and extractable). Not possible for documents with non-embedded fonts or CMYK colour.</value></data>
+  <data name="PdfADesc_PdfA3b" xml:space="preserve"><value>As 2b, and allows embedded files.</value></data>
+  <data name="PdfADesc_PdfA3u" xml:space="preserve"><value>As 3b, plus guaranteed Unicode text. Not possible for documents with non-embedded fonts or CMYK colour.</value></data>
+  <data name="AutoRouteToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Send to Seelen Workspace</value></data>
+  <data name="SilentExportToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Silent export (no prompts)</value></data>
+  <data name="PdfAToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Archive as PDF/A</value></data>
+  <data name="WatermarkToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Add a watermark</value></data>
+  <data name="Res150" xml:space="preserve"><value>150 dpi · screen and light files</value></data>
+  <data name="Res300" xml:space="preserve"><value>300 dpi · documents and archiving (default)</value></data>
+  <data name="Res600" xml:space="preserve"><value>600 dpi · high-quality printing</value></data>
+  <data name="QualityHint.Text" xml:space="preserve"><value>Resolution requested from the Windows converter for rasterised content. Text and vector graphics are not affected.</value></data>
+  <data name="SidesHint.Text" xml:space="preserve"><value>Print preference for the document. It does not change how the PDF looks.</value></data>
+  <data name="StateVirtualMissing" xml:space="preserve"><value>Virtual printer not installed</value></data>
+  <data name="SecDocument.Text" xml:space="preserve"><value>Metadata</value></data>
+  <data name="MetadataLabel.Text" xml:space="preserve"><value>Set metadata and language in the PDF</value></data>
+  <data name="MetadataToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Set metadata and language in the PDF</value></data>
+  <data name="MetadataHint.Text" xml:space="preserve"><value>The title comes from the printed document.</value></data>
+  <data name="AuthorBox.Header" xml:space="preserve"><value>Author</value></data>
+  <data name="AuthorBox.PlaceholderText" xml:space="preserve"><value>Leave empty to include no author</value></data>
+  <data name="AuthorHint.Text" xml:space="preserve"><value>The author appears in every PDF that leaves this computer.</value></data>
+  <data name="SubjectBox.Header" xml:space="preserve"><value>Subject</value></data>
+  <data name="KeywordsBox.Header" xml:space="preserve"><value>Keywords</value></data>
+  <data name="KeywordsBox.PlaceholderText" xml:space="preserve"><value>separated by commas</value></data>
+  <data name="LanguageCombo.Header" xml:space="preserve"><value>Document language</value></data>
+  <data name="LanguageBox.Header" xml:space="preserve"><value>Language code (BCP 47)</value></data>
+  <data name="LanguageBox.PlaceholderText" xml:space="preserve"><value>e.g. pt-PT</value></data>
+  <data name="PdfUaHint.Text" xml:space="preserve"><value>The language and the title help screen readers. The PDF is not tagged, so it does not meet PDF/UA.</value></data>
+  <data name="LangAuto" xml:space="preserve"><value>Automatic ({0})</value></data>
+  <data name="LangOther" xml:space="preserve"><value>Other…</value></data>
+  <data name="ErrLanguageInvalid" xml:space="preserve"><value>Enter a valid language code, for example pt-PT or en-GB.</value></data>
+  <data name="DetailsWindowTitle" xml:space="preserve"><value>Document details</value></data>
+  <data name="DetailsHeading.Text" xml:space="preserve"><value>Document details</value></data>
+  <data name="DetailsIntro.Text" xml:space="preserve"><value>Filled in from your print preferences. Changes here apply to this document only.</value></data>
+  <data name="DetailsSecIdentification.Text" xml:space="preserve"><value>Identification</value></data>
+  <data name="DetailsSecDescription.Text" xml:space="preserve"><value>Description and authorship</value></data>
+  <data name="DetailsTitle.Header" xml:space="preserve"><value>Title</value></data>
+  <data name="DetailsLang.Header" xml:space="preserve"><value>Document language</value></data>
+  <data name="DetailsLangCode.Header" xml:space="preserve"><value>Language code (BCP 47)</value></data>
+  <data name="DetailsLangCode.PlaceholderText" xml:space="preserve"><value>e.g. pt-PT</value></data>
+  <data name="DetailsSubject.Header" xml:space="preserve"><value>Subject</value></data>
+  <data name="DetailsAuthor.Header" xml:space="preserve"><value>Author</value></data>
+  <data name="DetailsAuthorHint.Text" xml:space="preserve"><value>The author appears in the PDF. Leave it empty to include no author.</value></data>
+  <data name="DetailsPdfUaHint.Text" xml:space="preserve"><value>The title and language help screen readers. The PDF is not tagged, so it does not meet PDF/UA.</value></data>
+  <data name="DetailsErrLanguage" xml:space="preserve"><value>Error: enter a valid language code, for example pt-PT or en-GB.</value></data>
+  <data name="DetailsContinue.Content" xml:space="preserve"><value>Continue</value></data>
+  <data name="DetailsCancel.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="MetadataExpander.Header" xml:space="preserve"><value>Metadata fields</value></data>
 </root>

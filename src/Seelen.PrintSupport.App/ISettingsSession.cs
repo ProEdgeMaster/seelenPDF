@@ -1,5 +1,6 @@
 using Seelen.PrintSupport.Core.Diagnostics;
 using Seelen.PrintSupport.Core.Schema;
+using Seelen.PrintSupport.Core.Settings;
 using Windows.Devices.Printers;
 using Windows.Graphics.Printing.PrintSupport;
 
@@ -15,7 +16,8 @@ public interface ISettingsSession
     string? DocumentTitle { get; }
     bool IsUserDefaultsMode { get; }
     SeelenTicketSelection? ReadSelection();
-    ValueTask<SettingsApplyResult> ApplyAsync(SeelenTicketSelection selection, CancellationToken ct);
+    PrintLayout? ReadLayout();
+    ValueTask<SettingsApplyResult> ApplyAsync(SeelenTicketSelection selection, PrintLayout? layout, CancellationToken ct);
 }
 
 public sealed class StandaloneSettingsSession : ISettingsSession
@@ -26,7 +28,8 @@ public sealed class StandaloneSettingsSession : ISettingsSession
     public string? DocumentTitle => null;
     public bool IsUserDefaultsMode => true;
     public SeelenTicketSelection? ReadSelection() => null;
-    public ValueTask<SettingsApplyResult> ApplyAsync(SeelenTicketSelection selection, CancellationToken ct)
+    public PrintLayout? ReadLayout() => null;
+    public ValueTask<SettingsApplyResult> ApplyAsync(SeelenTicketSelection selection, PrintLayout? layout, CancellationToken ct)
         => ValueTask.FromResult(new SettingsApplyResult(true, null));
 }
 
@@ -89,14 +92,20 @@ public sealed class PrintSupportSettingsSession(PrintSupportSettingsUISession se
         catch (Exception) { return null; }
     }
 
-    public async ValueTask<SettingsApplyResult> ApplyAsync(SeelenTicketSelection selection, CancellationToken ct)
+    public PrintLayout? ReadLayout()
+    {
+        try { return SeelenTicketIo.ReadLayout(session.SessionPrintTicket); }
+        catch (Exception) { return null; }
+    }
+
+    public async ValueTask<SettingsApplyResult> ApplyAsync(SeelenTicketSelection selection, PrintLayout? layout, CancellationToken ct)
     {
         try
         {
             var ticket = session.SessionPrintTicket;
             if (ticket is null) return new SettingsApplyResult(true, null);
 
-            if (!await SeelenTicketIo.ApplyAsync(ticket, selection, ct))
+            if (!await SeelenTicketIo.ApplyAsync(ticket, selection, layout, ct))
                 return new SettingsApplyResult(false, "The print system rejected these settings.");
 
             session.UpdatePrintTicket(ticket);

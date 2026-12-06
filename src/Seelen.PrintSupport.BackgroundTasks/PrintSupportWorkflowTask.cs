@@ -31,7 +31,9 @@ public sealed class PrintSupportWorkflowTask : IBackgroundTask
     {
         FileLog.Write("PrintSupportWorkflowTask constructed");
         _dispatcher = new ResilientSeelenDispatcher(new NamedPipeSeelenDispatcher(), new FolderSeelenDispatcher(_settings));
-        _pipeline = new SeelenJobPipeline(_settings, _dispatcher, _stagingDir, pendingDir: PendingSaveStore.DefaultDir);
+        _pipeline = new SeelenJobPipeline(_settings, _dispatcher, _stagingDir, pendingDir: PendingSaveStore.DefaultDir,
+            archiver: Core.Pdfa.PdfArchiverFactory.CreateDefault(_stagingDir),
+            metadataWriter: new Core.Pdfa.ITextMetadataWriter());
     }
 
     public void Run(IBackgroundTaskInstance taskInstance)

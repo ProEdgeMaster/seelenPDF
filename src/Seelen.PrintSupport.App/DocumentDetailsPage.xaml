@@ -1,0 +1,73 @@
+<Page
+    x:Class="Seelen.PrintSupport.App.DocumentDetailsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <!-- Same skeleton as the print preferences page: heading, scrolling sections, error bar, pinned actions. -->
+    <Grid Padding="20,0,20,16" RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" MinHeight="48" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel x:Name="TitleBarRegion" Grid.Row="0" Spacing="2" Padding="0,10,140,4">
+            <TextBlock x:Uid="DetailsHeading" AutomationProperties.HeadingLevel="Level1"
+                       Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+            <TextBlock x:Uid="DetailsIntro" TextWrapping="Wrap"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+
+        <!-- The scrollbar sits in the page's right gutter, so content edges line up with the footer. -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsTabStop="False" Margin="0,0,-16,0">
+            <StackPanel Spacing="24" Padding="0,8,16,8">
+
+                <StackPanel Spacing="8">
+                    <TextBlock x:Uid="DetailsSecIdentification" AutomationProperties.HeadingLevel="Level2"
+                               FontSize="16" FontWeight="SemiBold" />
+                    <TextBox x:Name="TitleBox" x:Uid="DetailsTitle" MaxLength="256" MinHeight="32" />
+                    <ComboBox x:Name="LanguageCombo" x:Uid="DetailsLang" HorizontalAlignment="Stretch" MinHeight="32"
+                              DisplayMemberPath="Label" SelectionChanged="OnLanguageChanged" />
+                    <TextBox x:Name="LanguageBox" x:Uid="DetailsLangCode" MaxLength="35" MinHeight="32"
+                             Visibility="Collapsed" />
+                </StackPanel>
+
+                <StackPanel Spacing="8">
+                    <TextBlock x:Uid="DetailsSecDescription" AutomationProperties.HeadingLevel="Level2"
+                               FontSize="16" FontWeight="SemiBold" />
+                    <TextBox x:Name="SubjectBox" x:Uid="DetailsSubject" MaxLength="256" MinHeight="32" />
+                    <StackPanel Spacing="4">
+                        <TextBox x:Name="AuthorBox" x:Uid="DetailsAuthor" MaxLength="128" MinHeight="32" />
+                        <TextBlock x:Uid="DetailsAuthorHint" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock x:Uid="DetailsPdfUaHint" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Errors are announced by screen readers and name the field and the fix. -->
+        <InfoBar x:Name="ErrorBar" Grid.Row="2" Severity="Error" IsClosable="False" IsOpen="False"
+                 AutomationProperties.LiveSetting="Assertive" />
+
+        <Grid Grid.Row="3" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="CancelButton" x:Uid="DetailsCancel" Grid.Column="1" MinHeight="32" MinWidth="88"
+                    Click="OnCancel">
+                <Button.KeyboardAccelerators>
+                    <KeyboardAccelerator Key="Escape" />
+                </Button.KeyboardAccelerators>
+            </Button>
+            <Button x:Name="ContinueButton" x:Uid="DetailsContinue" Grid.Column="2" MinHeight="32" MinWidth="88"
+                    Style="{StaticResource AccentButtonStyle}" Click="OnContinue" />
+        </Grid>
+    </Grid>
+</Page>

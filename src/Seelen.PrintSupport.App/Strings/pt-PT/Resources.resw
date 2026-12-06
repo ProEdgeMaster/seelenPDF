@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PrinterName" xml:space="preserve"><value>Seelen Print</value></data>
+  <data name="WindowTitle" xml:space="preserve"><value>Seelen Print</value></data>
+  <data name="PageTitle.Text" xml:space="preserve"><value>Preferências de impressão</value></data>
+  <data name="SecDestination.Text" xml:space="preserve"><value>Destino</value></data>
+  <data name="AutoRouteLabel.Text" xml:space="preserve"><value>Enviar para o Seelen Workspace</value></data>
+  <data name="SilentExportLabel.Text" xml:space="preserve"><value>Exportação silenciosa (sem perguntas)</value></data>
+  <data name="SilentExportHint.Text" xml:space="preserve"><value>Quando desligada, escolhe onde guardar cada documento.</value></data>
+  <data name="SecArchive.Text" xml:space="preserve"><value>Arquivo</value></data>
+  <data name="PdfALabel.Text" xml:space="preserve"><value>Arquivar em PDF/A</value></data>
+  <data name="PdfAHint.Text" xml:space="preserve"><value>Converte o documento para um formato de arquivo de longa duração (ISO 19005). Se não for possível, é guardado como PDF normal e é avisado.</value></data>
+  <data name="PdfALevelCombo.Header" xml:space="preserve"><value>Versão do PDF/A</value></data>
+  <data name="SecWatermark.Text" xml:space="preserve"><value>Marca de água</value></data>
+  <data name="WatermarkLabel.Text" xml:space="preserve"><value>Adicionar marca de água</value></data>
+  <data name="WatermarkBox.Header" xml:space="preserve"><value>Texto da marca de água</value></data>
+  <data name="WatermarkBox.PlaceholderText" xml:space="preserve"><value>ex.: CONFIDENCIAL</value></data>
+  <data name="SecPrintOptions.Text" xml:space="preserve"><value>Opções de impressão</value></data>
+  <data name="SidesCombo.Header" xml:space="preserve"><value>Lados</value></data>
+  <data name="QualityCombo.Header" xml:space="preserve"><value>Qualidade (resolução)</value></data>
+  <data name="PrinterExpander.Header" xml:space="preserve"><value>Estado da impressora</value></data>
+  <data name="VirtualPrinterExpander.Header" xml:space="preserve"><value>Impressora virtual</value></data>
+  <data name="InstallButton.Content" xml:space="preserve"><value>Instalar / reinstalar</value></data>
+  <data name="RemoveButton.Content" xml:space="preserve"><value>Remover</value></data>
+  <data name="ResetButton.Content" xml:space="preserve"><value>Repor predefinições</value></data>
+  <data name="CancelButton.Content" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="ApplyButton.Content" xml:space="preserve"><value>Aplicar</value></data>
+  <data name="ErrorBar.Title" xml:space="preserve"><value>Verifique as definições</value></data>
+  <data name="DiscardTitle" xml:space="preserve"><value>Descartar alterações?</value></data>
+  <data name="DiscardBody" xml:space="preserve"><value>As suas alterações não foram aplicadas.</value></data>
+  <data name="DiscardYes" xml:space="preserve"><value>Descartar</value></data>
+  <data name="DiscardNo" xml:space="preserve"><value>Continuar a editar</value></data>
+  <data name="ErrWatermarkEmpty" xml:space="preserve"><value>Introduza o texto da marca de água ou desligue a marca de água.</value></data>
+  <data name="ErrPdfaDestination" xml:space="preserve"><value>O PDF/A precisa de um destino: ligue «Enviar para o Seelen Workspace» ou «Exportação silenciosa».</value></data>
+  <data name="ErrApply" xml:space="preserve"><value>Não foi possível aplicar as definições.</value></data>
+  <data name="ErrPrinterRejected" xml:space="preserve"><value>A impressora rejeitou a alteração: {0}</value></data>
+  <data name="StateReading" xml:space="preserve"><value>A ler a impressora…</value></data>
+  <data name="StateReady" xml:space="preserve"><value>Pronta</value></data>
+  <data name="StatePrinting" xml:space="preserve"><value>A imprimir</value></data>
+  <data name="StateStopped" xml:space="preserve"><value>Parada</value></data>
+  <data name="StateUnknown" xml:space="preserve"><value>Desconhecido</value></data>
+  <data name="StateTelemetryUnavailable" xml:space="preserve"><value>Detalhes da impressora indisponíveis</value></data>
+  <data name="StateVirtualReady" xml:space="preserve"><value>Impressora virtual · Pronta</value></data>
+  <data name="SidesOne" xml:space="preserve"><value>Uma face</value></data>
+  <data name="SidesLong" xml:space="preserve"><value>Frente e verso (margem longa)</value></data>
+  <data name="SidesShort" xml:space="preserve"><value>Frente e verso (margem curta)</value></data>
+  <data name="QualityDraft" xml:space="preserve"><value>Rascunho</value></data>
+  <data name="QualityNormal" xml:space="preserve"><value>Normal</value></data>
+  <data name="QualityHigh" xml:space="preserve"><value>Alta</value></data>
+  <data name="QualityOther" xml:space="preserve"><value>Qualidade {0}</value></data>
+  <data name="VpInstalled" xml:space="preserve"><value>A impressora virtual «Seelen Print» está instalada.</value></data>
+  <data name="VpNotInstalled" xml:space="preserve"><value>A impressora virtual «Seelen Print» não está instalada. Use «Instalar / reinstalar» para a adicionar de novo.</value></data>
+  <data name="PdfADesc_PdfA2b" xml:space="preserve"><value>Fidelidade visual. Recomendada para arquivo em geral.</value></data>
+  <data name="PdfADesc_PdfA2u" xml:space="preserve"><value>Como a 2b, com texto Unicode garantido (pesquisável e extraível). Não é possível em documentos com tipos de letra não incorporados ou cor CMYK.</value></data>
+  <data name="PdfADesc_PdfA3b" xml:space="preserve"><value>Como a 2b, e permite ficheiros incorporados.</value></data>
+  <data name="PdfADesc_PdfA3u" xml:space="preserve"><value>Como a 3b, com texto Unicode garantido. Não é possível em documentos com tipos de letra não incorporados ou cor CMYK.</value></data>
+  <data name="AutoRouteToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Enviar para o Seelen Workspace</value></data>
+  <data name="SilentExportToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Exportação silenciosa (sem perguntas)</value></data>
+  <data name="PdfAToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Arquivar em PDF/A</value></data>
+  <data name="WatermarkToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Adicionar marca de água</value></data>
+  <data name="Res150" xml:space="preserve"><value>150 ppp · ecrã e ficheiros leves</value></data>
+  <data name="Res300" xml:space="preserve"><value>300 ppp · documentos e arquivo (predefinição)</value></data>
+  <data name="Res600" xml:space="preserve"><value>600 ppp · impressão de alta qualidade</value></data>
+  <data name="QualityHint.Text" xml:space="preserve"><value>Resolução pedida ao conversor do Windows para conteúdo rasterizado. O texto e os gráficos vetoriais não são afetados.</value></data>
+  <data name="SidesHint.Text" xml:space="preserve"><value>Preferência de impressão do documento. Não altera o aspeto do PDF.</value></data>
+  <data name="StateVirtualMissing" xml:space="preserve"><value>Impressora virtual não instalada</value></data>
+  <data name="SecDocument.Text" xml:space="preserve"><value>Metadados</value></data>
+  <data name="MetadataLabel.Text" xml:space="preserve"><value>Definir metadados e idioma no PDF</value></data>
+  <data name="MetadataToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Definir metadados e idioma no PDF</value></data>
+  <data name="MetadataHint.Text" xml:space="preserve"><value>O título vem do documento impresso.</value></data>
+  <data name="AuthorBox.Header" xml:space="preserve"><value>Autor</value></data>
+  <data name="AuthorBox.PlaceholderText" xml:space="preserve"><value>Deixe vazio para não incluir autor</value></data>
+  <data name="AuthorHint.Text" xml:space="preserve"><value>O autor aparece em todos os PDFs que saem deste computador.</value></data>
+  <data name="SubjectBox.Header" xml:space="preserve"><value>Assunto</value></data>
+  <data name="KeywordsBox.Header" xml:space="preserve"><value>Palavras-chave</value></data>
+  <data name="KeywordsBox.PlaceholderText" xml:space="preserve"><value>separadas por vírgulas</value></data>
+  <data name="LanguageCombo.Header" xml:space="preserve"><value>Idioma do documento</value></data>
+  <data name="LanguageBox.Header" xml:space="preserve"><value>Código do idioma (BCP 47)</value></data>
+  <data name="LanguageBox.PlaceholderText" xml:space="preserve"><value>ex.: pt-PT</value></data>
+  <data name="PdfUaHint.Text" xml:space="preserve"><value>O idioma e o título ajudam os leitores de ecrã. O PDF não é etiquetado, por isso não cumpre o PDF/UA.</value></data>
+  <data name="LangAuto" xml:space="preserve"><value>Automático ({0})</value></data>
+  <data name="LangOther" xml:space="preserve"><value>Outro…</value></data>
+  <data name="ErrLanguageInvalid" xml:space="preserve"><value>Introduza um código de idioma válido, por exemplo pt-PT ou en-GB.</value></data>
+  <data name="DetailsWindowTitle" xml:space="preserve"><value>Detalhes do documento</value></data>
+  <data name="DetailsHeading.Text" xml:space="preserve"><value>Detalhes do documento</value></data>
+  <data name="DetailsIntro.Text" xml:space="preserve"><value>Preenchido a partir das suas preferências de impressão. As alterações aqui aplicam-se só a este documento.</value></data>
+  <data name="DetailsSecIdentification.Text" xml:space="preserve"><value>Identificação</value></data>
+  <data name="DetailsSecDescription.Text" xml:space="preserve"><value>Descrição e autoria</value></data>
+  <data name="DetailsTitle.Header" xml:space="preserve"><value>Título</value></data>
+  <data name="DetailsLang.Header" xml:space="preserve"><value>Idioma do documento</value></data>
+  <data name="DetailsLangCode.Header" xml:space="preserve"><value>Código do idioma (BCP 47)</value></data>
+  <data name="DetailsLangCode.PlaceholderText" xml:space="preserve"><value>ex.: pt-PT</value></data>
+  <data name="DetailsSubject.Header" xml:space="preserve"><value>Assunto</value></data>
+  <data name="DetailsAuthor.Header" xml:space="preserve"><value>Autor</value></data>
+  <data name="DetailsAuthorHint.Text" xml:space="preserve"><value>O autor fica registado no PDF. Deixe vazio para não incluir autor.</value></data>
+  <data name="DetailsPdfUaHint.Text" xml:space="preserve"><value>O título e o idioma ajudam os leitores de ecrã. O PDF não é etiquetado, por isso não cumpre o PDF/UA.</value></data>
+  <data name="DetailsErrLanguage" xml:space="preserve"><value>Erro: introduza um código de idioma válido, por exemplo pt-PT ou en-GB.</value></data>
+  <data name="DetailsContinue.Content" xml:space="preserve"><value>Continuar</value></data>
+  <data name="DetailsCancel.Content" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="MetadataExpander.Header" xml:space="preserve"><value>Campos dos metadados</value></data>
+</root>
