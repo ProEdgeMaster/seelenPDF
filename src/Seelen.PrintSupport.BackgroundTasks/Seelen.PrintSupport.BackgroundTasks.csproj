@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Seelen.PrintSupport.BackgroundTasks</RootNamespace>
+    <AssemblyName>Seelen.PrintSupport.BackgroundTasks</AssemblyName>
+    <CsWinRTComponent>true</CsWinRTComponent>
+    <CsWinRTWindowsMetadata>10.0.26100.0</CsWinRTWindowsMetadata>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.2.0" />
+    <ProjectReference Include="..\Seelen.PrintSupport.Core\Seelen.PrintSupport.Core.csproj" />
+  </ItemGroup>
+</Project>

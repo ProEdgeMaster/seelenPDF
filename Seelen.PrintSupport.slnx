@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Seelen.PrintSupport.Core/Seelen.PrintSupport.Core.csproj" />
+  </Folder>
+  <Project Path="src/Seelen.PrintSupport.App/Seelen.PrintSupport.App.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="src/Seelen.PrintSupport.BackgroundTasks/Seelen.PrintSupport.BackgroundTasks.csproj">
+    <Platform Project="x64" />
+  </Project>
+</Solution>

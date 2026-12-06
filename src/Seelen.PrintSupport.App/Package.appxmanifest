@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:printsupport="http://schemas.microsoft.com/appx/manifest/printsupport/windows10"
+  xmlns:printsupport2="http://schemas.microsoft.com/appx/manifest/printsupport/windows10/2"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="mp uap com desktop desktop4 printsupport printsupport2 rescap">
+
+  <Identity Name="Seelen.PrintSupport" Publisher="CN=Seelen Dev" Version="1.0.25.0" />
+  <mp:PhoneIdentity PhoneProductId="6c1f0e2a-5a7e-4b53-8d0e-2f6a4b1c9d11" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
+
+  <Properties>
+    <DisplayName>Seelen Print Support</DisplayName>
+    <PublisherDisplayName>Seelen</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <!-- The virtual printer and PDL converter APIs require 24H2 (10.0.26100.0). -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.26100.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources><Resource Language="en-US" /></Resources>
+
+  <Applications>
+    <Application Id="App"
+                 Executable="$targetnametoken$.exe"
+                 EntryPoint="$targetentrypoint$"
+                 desktop4:SupportsMultipleInstances="true">
+      <uap:VisualElements DisplayName="Seelen Print Support"
+                          Description="Print Support App v4 for Seelen"
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Assets\Square150x150Logo.png"
+                          Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <!-- Starts the resident tray instance at login. The user can turn it off in Settings > Apps > Startup. -->
+        <desktop:Extension Category="windows.startupTask" Executable="Seelen.PrintSupport.App.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="SeelenPrintTray" Enabled="true" DisplayName="Seelen Print" />
+        </desktop:Extension>
+
+        <!-- Toast actions ("Open", "Show in folder"): CLSID that Windows activates, served by this same executable. -->
+        <desktop:Extension Category="windows.toastNotificationActivation">
+          <desktop:ToastNotificationActivation ToastActivatorCLSID="aad6c222-908a-4b5f-aa97-3ced388edcdb" />
+        </desktop:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="Seelen.PrintSupport.App.exe" Arguments="----AppNotificationActivated:" DisplayName="Seelen Print notifications">
+              <com:Class Id="aad6c222-908a-4b5f-aa97-3ced388edcdb" DisplayName="Seelen Print notification activator" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+
+        <printsupport:Extension Category="windows.printSupportExtension"
+                                EntryPoint="Seelen.PrintSupport.BackgroundTasks.PrintSupportExtensionTask" />
+
+        <printsupport:Extension Category="windows.printSupportSettingsUI"
+                                EntryPoint="Seelen.PrintSupport.App.App" />
+
+        <printsupport:Extension Category="windows.printSupportJobUI"
+                                EntryPoint="Seelen.PrintSupport.App.App" />
+        <printsupport:Extension Category="windows.printSupportWorkflow"
+                                EntryPoint="Seelen.PrintSupport.BackgroundTasks.PrintSupportWorkflowTask" />
+
+        <!-- Virtual printer, declared exactly like Microsoft's sample (children in the default namespace). -->
+        <printsupport2:Extension Category="windows.printSupportVirtualPrinterWorkflow"
+                                 EntryPoint="Seelen.PrintSupport.BackgroundTasks.PrintSupportWorkflowTask">
+          <printsupport2:PrintSupportVirtualPrinter DisplayName="ms-resource:PrinterName" PrinterUri="seelen-psa:print"
+                                      PreferredInputFormat="application/oxps"
+                                      PdcFile="Config\SeelenPdc.xml">
+            <printsupport2:SupportedFormats>
+              <printsupport2:SupportedFormat Type="application/pdf" MaxVersion="1.7" />
+            </printsupport2:SupportedFormats>
+          </printsupport2:PrintSupportVirtualPrinter>
+        </printsupport2:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+
+  <Extensions>
+    <!-- Background task classes, activated through the CsWinRT host -->
+    <Extension Category="windows.activatableClass.inProcessServer">
+      <InProcessServer>
+        <Path>WinRT.Host.dll</Path>
+        <ActivatableClass ActivatableClassId="Seelen.PrintSupport.BackgroundTasks.PrintSupportExtensionTask" ThreadingModel="both"/>
+        <ActivatableClass ActivatableClassId="Seelen.PrintSupport.BackgroundTasks.PrintSupportWorkflowTask" ThreadingModel="both"/>
+      </InProcessServer>
+    </Extension>
+  </Extensions>
+</Package>

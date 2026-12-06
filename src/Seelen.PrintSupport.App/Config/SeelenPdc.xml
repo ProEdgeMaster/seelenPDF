@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<psf2:PrintDeviceCapabilities
+    xmlns:psf2="http://schemas.microsoft.com/windows/2013/12/printing/printschemaframework2"
+    xmlns:ns0000="http://schemas.microsoft.com/windows/2015/02/printing/printschemakeywords/microsoftprinttopdf"
+    xmlns:psf="http://schemas.microsoft.com/windows/2003/08/printing/printschemaframework"
+    xmlns:psk="http://schemas.microsoft.com/windows/2003/08/printing/printschemakeywords"
+    xmlns:psk12="http://schemas.microsoft.com/windows/2013/12/printing/printschemakeywordsv12"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+
+  <psk:PageMediaSize psf2:psftype="Feature">
+    <psk:ISOA3 psf2:psftype="Option" psf2:default="false">
+      <psk:MediaSizeWidth xsi:type="xsd:integer" psf2:psftype="ScoredProperty">297000</psk:MediaSizeWidth>
+      <psk:MediaSizeHeight xsi:type="xsd:integer" psf2:psftype="ScoredProperty">420000</psk:MediaSizeHeight>
+      <psk12:PortraitImageableSize xsi:type="psf2:ImageableAreaType" psf2:psftype="Property">0,0,297000,420000</psk12:PortraitImageableSize>
+    </psk:ISOA3>
+    <psk:ISOA4 psf2:psftype="Option" psf2:default="true">
+      <psk:MediaSizeWidth xsi:type="xsd:integer" psf2:psftype="ScoredProperty">210000</psk:MediaSizeWidth>
+      <psk:MediaSizeHeight xsi:type="xsd:integer" psf2:psftype="ScoredProperty">297000</psk:MediaSizeHeight>
+      <psk12:PortraitImageableSize xsi:type="psf2:ImageableAreaType" psf2:psftype="Property">0,0,210000,297000</psk12:PortraitImageableSize>
+    </psk:ISOA4>
+    <psk:ISOA5 psf2:psftype="Option" psf2:default="false">
+      <psk:MediaSizeWidth xsi:type="xsd:integer" psf2:psftype="ScoredProperty">148000</psk:MediaSizeWidth>
+      <psk:MediaSizeHeight xsi:type="xsd:integer" psf2:psftype="ScoredProperty">210000</psk:MediaSizeHeight>
+      <psk12:PortraitImageableSize xsi:type="psf2:ImageableAreaType" psf2:psftype="Property">0,0,148000,210000</psk12:PortraitImageableSize>
+    </psk:ISOA5>
+    <psk:NorthAmericaLetter psf2:psftype="Option" psf2:default="false">
+      <psk:MediaSizeWidth xsi:type="xsd:integer" psf2:psftype="ScoredProperty">215900</psk:MediaSizeWidth>
+      <psk:MediaSizeHeight xsi:type="xsd:integer" psf2:psftype="ScoredProperty">279400</psk:MediaSizeHeight>
+      <psk12:PortraitImageableSize xsi:type="psf2:ImageableAreaType" psf2:psftype="Property">0,0,215900,279400</psk12:PortraitImageableSize>
+    </psk:NorthAmericaLetter>
+    <psk:NorthAmericaLegal psf2:psftype="Option" psf2:default="false">
+      <psk:MediaSizeWidth xsi:type="xsd:integer" psf2:psftype="ScoredProperty">215900</psk:MediaSizeWidth>
+      <psk:MediaSizeHeight xsi:type="xsd:integer" psf2:psftype="ScoredProperty">355600</psk:MediaSizeHeight>
+      <psk12:PortraitImageableSize xsi:type="psf2:ImageableAreaType" psf2:psftype="Property">0,0,215900,355600</psk12:PortraitImageableSize>
+    </psk:NorthAmericaLegal>
+    <psk:NorthAmericaTabloid psf2:psftype="Option" psf2:default="false">
+      <psk:MediaSizeWidth xsi:type="xsd:integer" psf2:psftype="ScoredProperty">279400</psk:MediaSizeWidth>
+      <psk:MediaSizeHeight xsi:type="xsd:integer" psf2:psftype="ScoredProperty">431800</psk:MediaSizeHeight>
+      <psk12:PortraitImageableSize xsi:type="psf2:ImageableAreaType" psf2:psftype="Property">0,0,279400,431800</psk12:PortraitImageableSize>
+    </psk:NorthAmericaTabloid>
+  </psk:PageMediaSize>
+
+  <psk:PageOrientation psf2:psftype="Feature">
+    <psk:Landscape psf2:psftype="Option"/>
+    <psk:Portrait psf2:psftype="Option" psf2:default="true"/>
+  </psk:PageOrientation>
+
+  <psk:PageResolution psf2:psftype="Feature">
+    <ns0000:ResOption1 psf2:psftype="Option" psf2:default="true">
+      <psk:ResolutionX psf2:psftype="ScoredProperty" xsi:type="xsd:integer">600</psk:ResolutionX>
+      <psk:ResolutionY psf2:psftype="ScoredProperty" xsi:type="xsd:integer">600</psk:ResolutionY>
+    </ns0000:ResOption1>
+  </psk:PageResolution>
+
+  <psk:PageOutputColor psf2:psftype="Feature">
+    <psk:Color psf2:psftype="Option" psf2:default="true">
+      <psk:DeviceBitsPerPixel xsi:type="xsd:integer" psf2:psftype="ScoredProperty">24</psk:DeviceBitsPerPixel>
+      <psk:DriverBitsPerPixel xsi:type="xsd:integer" psf2:psftype="ScoredProperty">24</psk:DriverBitsPerPixel>
+    </psk:Color>
+  </psk:PageOutputColor>
+
+</psf2:PrintDeviceCapabilities>

@@ -1,0 +1,35 @@
+; Seelen Print Support App - Extension INF (no driver binaries, inbox Microsoft IPP Class Driver only).
+; Associates PHYSICAL IPP printers with the PSA. The virtual printer is declared in the MSIX manifest instead.
+; The registry value names below follow the PSA association guide and must be checked against it.
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = Extension
+ClassGuid   = {e2f84ce7-8efa-411c-aa69-97454ca4cb57}
+Provider    = %Provider%
+ExtensionId = {7f0b5d8e-3c61-4b0a-9a53-5e2d1c6f4a10}
+CatalogFile = psa.cat
+DriverVer   = 12/05/2026,1.0.0.0
+PnpLockdown = 1
+
+[Manufacturer]
+%Provider% = SeelenModels, NTamd64.10.0...26100, NTarm64.10.0...26100
+
+[SeelenModels.NTamd64.10.0...26100]
+%IppHardware.Desc% = PSA_Install, @@IPP_HWID@@
+
+[SeelenModels.NTarm64.10.0...26100]
+%IppHardware.Desc% = PSA_Install, @@IPP_HWID@@
+
+[PSA_Install.NT]
+; Extension INF: no files, registry association only
+
+[PSA_Install.NT.HW]
+AddReg = PSA_AddReg
+
+[PSA_AddReg]
+HKR,,PrintSupportPackageFamilyName,,"@@PFN@@"
+HKR,,PrintSupportAppUserModelId,,"@@AUMID@@"
+
+[Strings]
+Provider         = "Seelen"
+IppHardware.Desc = "IPP printer with Seelen Print Support App"
