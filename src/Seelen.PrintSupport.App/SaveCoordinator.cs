@@ -28,12 +28,12 @@ internal static class SaveCoordinator
         IProfileStore? profileStore = null)
     {
         bool delete = true;
+        string? convertedPath = null;
         string? ocrPath = null;
         string? colorPath = null;
         string? pdfaPath = null;
         string? metaPath = null;
         string? secPath = null;
-        string? oxpsInputPath = null;
         string? activeJobId = null;
         var sw = Stopwatch.StartNew();
         SeelenSettings? loadedSettings = null;
@@ -53,22 +53,8 @@ internal static class SaveCoordinator
             var profile = resolvedProfileStore.ResolveActive(effective, printerName: jobInfo?.PrinterName);
             activeProfileId = profile.Id;
 
-            if (await EnsurePdfAsync(pdf, jobId, progressPresenter, ct).ConfigureAwait(false) is not { } ensured)
-            {
-                await SyslogClient.EmitAuditAsync(
-                    new AuditEvent(
-                        "JOB_CANCELED", jobId, profile.Id, "Canceled", false, false, "None", null, sw.ElapsedMilliseconds,
-                        InputFormat: jobInfo?.InputFormat,
-                        InputSha256: jobInfo?.InputSha256,
-                        UserAccount: AuditEvent.CurrentUserAccount),
-                    settings.SyslogEnabled, settings.SyslogHost, settings.SyslogPort, settings.SyslogUseTls).ConfigureAwait(false);
-                return new SaveOutcome(false, null, null);
-            }
-            if (!string.Equals(ensured.Path, pdf.Path, StringComparison.OrdinalIgnoreCase))
-            {
-                oxpsInputPath = pdf.Path;
-                pdf = ensured;
-            }
+            var inputFormat = await SniffInputAsync(pdf.Path, ct).ConfigureAwait(false);
+            bool needsInputConvert = inputFormat != PdfStager.Pdf;
             var rawTitle = DocumentMetadata.CleanTitle(title);
 
             var initialCtx = new TemplateContext(rawTitle, rawTitle, Environment.UserName);
@@ -83,7 +69,7 @@ internal static class SaveCoordinator
 
             bool canChangeProfile = !effective.IsLocked(SettingKeys.DefaultProfileId)
                                     && !(effective.IsLocked(SettingKeys.LockProfileSelection) && settings.LockProfileSelection);
-            bool mightNeedPreflight = archiver is null &&
+            bool mightNeedPreflight = !needsInputConvert && archiver is null &&
                 ((runPdfA && !profile.EffectiveOcr.Enabled && profile.Pdf.ColorModel == PdfColorModel.Rgb)
                  || (prompter is IDetailsPrompter && profile.Document.ApplyMetadata && !profile.Save.SkipDetailsWindow && canChangeProfile));
 
@@ -167,13 +153,22 @@ internal static class SaveCoordinator
             if (dest is null) return new SaveOutcome(false, null, null);
 
             bool runOcr = profile.EffectiveOcr.Enabled;
-            bool runColorConvert = !runPdfA && profile.Pdf.ColorModel != PdfColorModel.Rgb;
+            bool singlePassPsPdfA = inputFormat == PdfStager.PostScript
+                && runPdfA && !runOcr
+                && PdfALevels.Conformance(pdfALevel) == "B"
+                && archiver is null;
+            bool singlePassPsColor = inputFormat == PdfStager.PostScript && !runPdfA && !runOcr;
+            bool runColorConvert = !runPdfA && !singlePassPsColor && profile.Pdf.ColorModel != PdfColorModel.Rgb;
             bool runMetadata = profile.Document.ApplyMetadata && metadata is not null && !metadata.IsEmpty;
             // ISO 19005: PDF/A forbids encryption.
             bool runSecurity = !runPdfA && profile.EffectiveSecurity.Encrypt;
-            int stageCount = (runOcr ? 1 : 0) + (runColorConvert ? 1 : 0) + (runPdfA ? 1 : 0) + (runMetadata ? 1 : 0);
+            int stageCount = (needsInputConvert && !singlePassPsPdfA ? 1 : 0)
+                           + (runOcr ? 1 : 0)
+                           + (runColorConvert ? 1 : 0)
+                           + (runPdfA ? 1 : 0)
+                           + (runMetadata ? 1 : 0);
 
-            if (stageCount == 0 && !runSecurity)
+            if (stageCount == 0 && !runSecurity && !needsInputConvert)
             {
                 await SaveAsSeelenDispatcher.WriteAsync(pdf, dest, ct).ConfigureAwait(false);
                 var sidecarFast = await TryEmitSidecarAsync(profile, dest.Location, jobId, pdfAApplied: false, ocrApplied: false, name, author, finalSubject, finalLanguage, ct).ConfigureAwait(false);
@@ -224,6 +219,60 @@ internal static class SaveCoordinator
                 string archiveEngine = "None";
                 using var hashingDest = new HashingWriteStream(dest.Stream);
                 bool canDirectStream = hashingDest.CanSeek;
+                var workDir = Path.GetDirectoryName(pdf.Path) ?? Path.GetTempPath();
+                var gsRoot = Path.Combine(AppContext.BaseDirectory, "gs");
+
+                if (singlePassPsPdfA)
+                {
+                    stageIndex++;
+                    FileLog.Write($"save-pipeline: stage job={jobId} SinglePassPsPdfA ({stageIndex}/{stageCount})");
+                    Report(ProgressStage.Archiving, stageIndex);
+
+                    pdfaPath = pdf.Path + ".pdfa";
+                    var gs = new GhostscriptPdfaConverter(gsRoot, workDir, requireSignedBinary: true);
+                    var r = await gs.ConvertAsync(currentPath, pdfaPath, pdfALevel, profile.Pdf.ColorModel, jobCts.Token).ConfigureAwait(false);
+                    FileLog.Write($"save-pipeline: single-pass ps->pdfa applied={r.Applied} {r.Detail}");
+                    if (r.Applied)
+                    {
+                        pdfAApplied = true;
+                        archiveEngine = "Ghostscript";
+                        currentPath = pdfaPath;
+                        runPdfA = false;
+                        needsInputConvert = false;
+                    }
+                    else
+                    {
+                        PdfStager.TryDelete(pdfaPath);
+                        pdfaPath = null;
+                    }
+                }
+
+                if (needsInputConvert)
+                {
+                    if (!singlePassPsPdfA)
+                    {
+                        stageIndex++;
+                        FileLog.Write($"save-pipeline: stage job={jobId} Converting ({stageIndex}/{stageCount})");
+                        Report(ProgressStage.Converting, stageIndex);
+                    }
+
+                    convertedPath = pdf.Path + ".pdf";
+                    bool ok;
+                    if (inputFormat == PdfStager.PostScript)
+                    {
+                        var gs = new GhostscriptPdfaConverter(gsRoot, workDir, requireSignedBinary: true);
+                        var targetColor = runOcr ? PdfColorModel.Rgb : profile.Pdf.ColorModel;
+                        var cr = await gs.ConvertPostScriptToPdfAsync(currentPath, convertedPath, targetColor, jobCts.Token).ConfigureAwait(false);
+                        ok = cr.Applied;
+                    }
+                    else
+                    {
+                        var gxps = new GhostxpsConverter(gsRoot, workDir, requireSignedBinary: true);
+                        ok = await gxps.ConvertAsync(currentPath, convertedPath, jobCts.Token).ConfigureAwait(false);
+                    }
+                    if (!ok) throw new InvalidOperationException($"Could not convert the {inputFormat} print job to PDF.");
+                    currentPath = convertedPath;
+                }
 
                 if (runOcr)
                 {
@@ -275,7 +324,6 @@ internal static class SaveCoordinator
                     FileLog.Write($"save-pipeline: stage job={jobId} Archiving ({stageIndex}/{stageCount})");
                     Report(ProgressStage.Archiving, stageIndex);
 
-                    var workDir = Path.GetDirectoryName(pdf.Path)!;
                     var resolvedArchiver = archiver ?? PdfArchiverFactory.CreateDefault(workDir);
                     if (resolvedArchiver is HybridPdfArchiver hybrid)
                     {
@@ -475,65 +523,22 @@ internal static class SaveCoordinator
         finally
         {
             if (activeJobId is not null) progressPresenter?.Close(activeJobId);
+            if (convertedPath is not null) PdfStager.TryDelete(convertedPath);
             if (ocrPath is not null) PdfStager.TryDelete(ocrPath);
             if (colorPath is not null) PdfStager.TryDelete(colorPath);
             if (pdfaPath is not null) PdfStager.TryDelete(pdfaPath);
             if (metaPath is not null) PdfStager.TryDelete(metaPath);
             if (secPath is not null) PdfStager.TryDelete(secPath);
-            if (oxpsInputPath is not null) PdfStager.TryDelete(oxpsInputPath);
             if (delete) PdfStager.TryDelete(pdf.Path);
         }
     }
 
-    private static async Task<StagedPayload?> EnsurePdfAsync(
-        StagedPayload input,
-        string jobId,
-        IProgressPresenter? progressPresenter,
-        CancellationToken ct)
+    private static async Task<string> SniffInputAsync(string path, CancellationToken ct)
     {
-        var head = new byte[5];
-        int read;
-        await using (var fs = new FileStream(input.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
-            read = await fs.ReadAtLeastAsync(head, 5, throwOnEndOfStream: false, ct).ConfigureAwait(false);
-
-        var sniffed = PdfStager.Sniff(head.AsSpan(0, read));
-        if (sniffed == PdfStager.Pdf)
-            return input;
-
-        var dir = Path.GetDirectoryName(input.Path) ?? Path.GetTempPath();
-        var pdfPath = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".pdf");
-        using var convertCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        progressPresenter?.ShowOrUpdate(
-            new JobProgress(jobId, ProgressStage.Converting, 1, 1, null, Final: false),
-            () => convertCts.Cancel());
-
-        try
-        {
-            var gsRoot = Path.Combine(AppContext.BaseDirectory, "gs");
-            bool ok;
-            if (sniffed == PdfStager.PostScript)
-            {
-                var gs = new GhostscriptPdfaConverter(gsRoot, dir, requireSignedBinary: true);
-                var res = await gs.ConvertPostScriptToPdfAsync(input.Path, pdfPath, convertCts.Token).ConfigureAwait(false);
-                ok = res.Applied;
-            }
-            else
-            {
-                var gxps = new GhostxpsConverter(gsRoot, dir, requireSignedBinary: true);
-                ok = await gxps.ConvertAsync(input.Path, pdfPath, convertCts.Token).ConfigureAwait(false);
-            }
-            if (!ok) throw new InvalidOperationException($"Could not convert the {sniffed} print job to PDF.");
-            return await PdfStager.SealPdfAsync(pdfPath, ct).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (convertCts.IsCancellationRequested && !ct.IsCancellationRequested)
-        {
-            PdfStager.TryDelete(pdfPath);
-            return null;
-        }
-        finally
-        {
-            progressPresenter?.Close(jobId);
-        }
+        var head = new byte[512];
+        await using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        int read = await fs.ReadAtLeastAsync(head, head.Length, throwOnEndOfStream: false, ct).ConfigureAwait(false);
+        return PdfStager.Sniff(head.AsSpan(0, read));
     }
 
     private static PdfMetadata BuildMetadata(

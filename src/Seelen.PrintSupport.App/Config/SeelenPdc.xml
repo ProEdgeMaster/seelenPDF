@@ -72,6 +72,10 @@
       <psk:DeviceBitsPerPixel xsi:type="xsd:integer" psf2:psftype="ScoredProperty">24</psk:DeviceBitsPerPixel>
       <psk:DriverBitsPerPixel xsi:type="xsd:integer" psf2:psftype="ScoredProperty">24</psk:DriverBitsPerPixel>
     </psk:Color>
+    <psk:Monochrome psf2:psftype="Option" psf2:default="false">
+      <psk:DeviceBitsPerPixel xsi:type="xsd:integer" psf2:psftype="ScoredProperty">8</psk:DeviceBitsPerPixel>
+      <psk:DriverBitsPerPixel xsi:type="xsd:integer" psf2:psftype="ScoredProperty">8</psk:DriverBitsPerPixel>
+    </psk:Monochrome>
   </psk:PageOutputColor>
 
 </psf2:PrintDeviceCapabilities>

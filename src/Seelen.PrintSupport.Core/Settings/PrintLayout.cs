@@ -1,7 +1,7 @@
 namespace Seelen.PrintSupport.Core.Settings;
 
 /// <summary>Layout choices the virtual printer declares in its PDC: resolution and sides.</summary>
-public sealed record PrintLayout(int? ResolutionDpi, string? Sides);
+public sealed record PrintLayout(int? ResolutionDpi, string? Sides, bool? Grayscale = null);
 
 public static class PrintLayoutOptions
 {

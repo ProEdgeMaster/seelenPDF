@@ -2,6 +2,10 @@ param(
     [Parameter(Mandatory = $false)]
     [string]$CertThumbprint = "C5E039E46764AFFED94A4E8293D3A5E1A29724AF",
     [Parameter(Mandatory = $false)]
+    [string]$PfxPath = "",
+    [Parameter(Mandatory = $false)]
+    [string]$PfxPassword = "",
+    [Parameter(Mandatory = $false)]
     [string]$Configuration = "Release",
     [Parameter(Mandatory = $false)]
     [string]$Platform = "x64",
@@ -33,11 +37,22 @@ $signTargets = @(
     (Join-Path $outDir "gs\bin\gxpsdll64.dll")
 ) | Where-Object { Test-Path $_ }
 
+function Get-SignArgs([string]$TargetFile) {
+    $args = @("sign", "/fd", "SHA256")
+    if ($PfxPath) {
+        $args += @("/f", $PfxPath)
+        if ($PfxPassword) { $args += @("/p", $PfxPassword) }
+    } else {
+        $args += @("/sha1", $CertThumbprint)
+    }
+    if ($TimestampUrl) { $args += @("/tr", $TimestampUrl, "/td", "SHA256") }
+    $args += $TargetFile
+    return $args
+}
+
 Write-Host "2. Authenticode-signing $($signTargets.Count) binaries for App Control for Business (WDAC)..."
 foreach ($file in $signTargets) {
-    $args = @("sign", "/fd", "SHA256", "/sha1", $CertThumbprint)
-    if ($TimestampUrl) { $args += @("/tr", $TimestampUrl, "/td", "SHA256") }
-    $args += $file
+    $args = Get-SignArgs $file
     & $signtool @args | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "signtool failed for $file" }
 }
@@ -48,9 +63,7 @@ New-Item -ItemType Directory -Force -Path (Split-Path -Parent $distMsix) | Out-N
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed" }
 
 Write-Host "4. Signing MSIX..."
-$msixArgs = @("sign", "/fd", "SHA256", "/sha1", $CertThumbprint)
-if ($TimestampUrl) { $msixArgs += @("/tr", $TimestampUrl, "/td", "SHA256") }
-$msixArgs += $distMsix
+$msixArgs = Get-SignArgs $distMsix
 & $signtool @msixArgs | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "signtool failed for $distMsix" }
 

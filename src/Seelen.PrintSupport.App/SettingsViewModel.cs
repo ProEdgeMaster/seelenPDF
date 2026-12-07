@@ -280,7 +280,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             WatermarkText);
         var layout = new PrintLayout(
             _declaredQuality && int.TryParse(SelectedQuality?.Key, out var dpi) ? dpi : null,
-            _declaredSides ? SelectedSides?.Key : null);
+            _declaredSides ? SelectedSides?.Key : null,
+            Grayscale: activeProfile.Pdf.ColorModel == PdfColorModel.Gray);
         var rule = SeelenTicketRules.Evaluate(selection);
         if (rule.Status != TicketRuleStatus.Resolved)
         {

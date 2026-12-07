@@ -113,17 +113,18 @@ public static class VirtualPrinterInstaller
     }
 
     private const string FormatKey = "seelen.printerFormat";
+    private const string DesiredFormatToken = "PostScript-v3";
 
     public static async Task EnsurePostScriptUpgradedAsync(CancellationToken ct)
     {
         try
         {
             var values = Windows.Storage.ApplicationData.Current.LocalSettings.Values;
-            if (Equals(values[FormatKey], "PostScript")) return;
+            if (Equals(values[FormatKey], DesiredFormatToken)) return;
             if (IsInstalled())
             {
                 var r = await InstallAsync(ct);
-                if (r.Success) values[FormatKey] = "PostScript";
+                if (r.Success) values[FormatKey] = DesiredFormatToken;
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

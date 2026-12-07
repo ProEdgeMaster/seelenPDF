@@ -60,22 +60,31 @@ public static class SeelenTicketIo
             xmlChanged = true;
         }
 
-        if (layout is not null && (layout.ResolutionDpi is not null || layout.Sides is not null))
+        if (layout is not null && (layout.ResolutionDpi is not null || layout.Sides is not null || layout.Grayscale is not null))
         {
-            ApplyLayout(caps, layout);
-            xmlChanged = true;
+            if (ApplyLayout(caps, layout))
+                xmlChanged = true;
         }
 
         if (!xmlChanged) return true;
 
-        await ticket.NotifyXmlChangedAsync().AsTask(ct).ConfigureAwait(false);
-        var validation = await ticket.ValidateAsync().AsTask(ct).ConfigureAwait(false);
-        return validation.Validated;
+        try
+        {
+            await ticket.NotifyXmlChangedAsync().AsTask(ct).ConfigureAwait(false);
+            var validation = await ticket.ValidateAsync().AsTask(ct).ConfigureAwait(false);
+            return validation.Validated;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            SeelenPsaEventSource.Log.Error(nameof(SeelenTicketIo), "Validate " + ex.GetType().Name);
+            return false;
+        }
     }
 
     // ---- Resolution and sides: standard print-schema features declared in the PDC (not Seelen-namespace features) ----
     private const string ResolutionFeature = "PageResolution";
     private const string DuplexFeature = "JobDuplexAllDocumentsContiguously";
+    private const string OutputColorFeature = "PageOutputColor";
     private const string ResolutionNs = "http://schemas.microsoft.com/windows/2015/02/printing/printschemakeywords/microsoftprinttopdf";
 
     private static string ResolutionOption(int dpi) => "Res" + dpi.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -97,11 +106,11 @@ public static class SeelenTicketIo
             int? dpi = null;
             string? sides = null;
 
-            if (caps.GetFeature(ResolutionFeature, PrintSchemaNames.PskUri)?.GetSelectedOption() is { } r && r.XmlNamespace == ResolutionNs)
+            if (TryGetSelectedOption(caps, ResolutionFeature, PrintSchemaNames.PskUri) is { } r && r.XmlNamespace == ResolutionNs)
                 foreach (var candidate in PrintLayoutOptions.ResolutionsDpi)
                     if (r.Name == ResolutionOption(candidate)) dpi = candidate;
 
-            if (caps.GetFeature(DuplexFeature, PrintSchemaNames.PskUri)?.GetSelectedOption() is { } d && d.XmlNamespace == PrintSchemaNames.PskUri)
+            if (TryGetSelectedOption(caps, DuplexFeature, PrintSchemaNames.PskUri) is { } d && d.XmlNamespace == PrintSchemaNames.PskUri)
                 foreach (var key in PrintLayoutOptions.SidesKeys)
                     if (d.Name == DuplexOption(key)) sides = key;
 
@@ -114,15 +123,42 @@ public static class SeelenTicketIo
         }
     }
 
-    private static void ApplyLayout(PrintTicketCapabilities caps, PrintLayout layout)
+    private static PrintTicketOption? TryGetSelectedOption(PrintTicketCapabilities caps, string featureName, string ns)
     {
-        if (layout.ResolutionDpi is { } dpi && caps.GetFeature(ResolutionFeature, PrintSchemaNames.PskUri) is { } rf
-            && rf.GetOption(ResolutionOption(dpi), ResolutionNs) is { } ro)
-            rf.SetSelectedOption(ro);
+        try { return caps.GetFeature(featureName, ns)?.GetSelectedOption(); }
+        catch (Exception) { return null; }
+    }
 
-        if (layout.Sides is { } sides && caps.GetFeature(DuplexFeature, PrintSchemaNames.PskUri) is { } df
-            && df.GetOption(DuplexOption(sides), PrintSchemaNames.PskUri) is { } dopt)
-            df.SetSelectedOption(dopt);
+    private static bool ApplyLayout(PrintTicketCapabilities caps, PrintLayout layout)
+    {
+        bool changed = false;
+        if (layout.ResolutionDpi is { } dpi)
+            changed |= TrySetOption(caps, ResolutionFeature, PrintSchemaNames.PskUri, ResolutionOption(dpi), ResolutionNs);
+
+        if (layout.Sides is { } sides)
+            changed |= TrySetOption(caps, DuplexFeature, PrintSchemaNames.PskUri, DuplexOption(sides), PrintSchemaNames.PskUri);
+
+        if (layout.Grayscale is { } gray)
+            changed |= TrySetOption(caps, OutputColorFeature, PrintSchemaNames.PskUri, gray ? "Monochrome" : "Color", PrintSchemaNames.PskUri);
+
+        return changed;
+    }
+
+    private static bool TrySetOption(PrintTicketCapabilities caps, string featureName, string featureNs, string optionName, string optionNs)
+    {
+        try
+        {
+            if (caps.GetFeature(featureName, featureNs) is { } f && f.GetOption(optionName, optionNs) is { } opt)
+            {
+                f.SetSelectedOption(opt);
+                return true;
+            }
+        }
+        catch (Exception ex)
+        {
+            FileLog.Debug($"ticket: skipping {featureName}={optionName} ({ex.GetType().Name})");
+        }
+        return false;
     }
 
     private static bool IsOn(PrintTicketCapabilities caps, string feature) =>
