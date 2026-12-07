@@ -1,0 +1,21 @@
+# Build & IDE outputs
+bin/
+obj/
+.vs/
+*.user
+*.suo
+AppPackages/
+BundleArtifacts/
+
+# Packages, signing keys, and certificates
+*.msix
+*.msixupload
+*.appx
+*.cer
+*.pfx
+*.snk
+dist/
+
+# Local Ghostscript / GhostXPS binaries (see third_party/ghostscript/README.md)
+third_party/ghostscript/*
+!third_party/ghostscript/README.md
