@@ -200,9 +200,8 @@
                     <StackPanel x:Name="PanelPdf" Spacing="12" Visibility="Collapsed">
                         <TextBlock x:Uid="ProfPdfHeading" AutomationProperties.HeadingLevel="Level2"
                                    Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
-                        <Pivot>
-                            <PivotItem x:Uid="ProfPdfTabGeneral">
-                                <StackPanel Spacing="14" Padding="0,12,0,0">
+                    <TextBlock x:Uid="ProfPdfSecGeneral" AutomationProperties.HeadingLevel="Level3" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                    <StackPanel Spacing="14">
                                     <CheckBox x:Name="PdfACheck" x:Uid="DetailsPdfA"
                                               Checked="OnPdfAChanged" Unchecked="OnPdfAChanged" />
                                     <ComboBox x:Name="PdfALevelCombo" x:Uid="PdfALevelCombo" HorizontalAlignment="Stretch" DisplayMemberPath="Label"
@@ -212,9 +211,8 @@
                                     <CheckBox x:Name="PdfNormalizeA4Check" x:Uid="ProfPdfNormalizeA4"
                                               Checked="OnFieldModified" Unchecked="OnFieldModified" />
                                 </StackPanel>
-                            </PivotItem>
-                            <PivotItem x:Uid="ProfPdfTabSecurity">
-                                <StackPanel Spacing="12" Padding="0,12,0,0">
+                    <TextBlock x:Uid="ProfPdfSecSecurity" AutomationProperties.HeadingLevel="Level3" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
+                    <StackPanel Spacing="12">
                                     <InfoBar x:Name="PdfASecurityConflictBar" x:Uid="ProfSecPdfAConflict"
                                              Severity="Warning" IsClosable="False" IsOpen="False" Visibility="Collapsed" />
                                     <CheckBox x:Name="SecEncryptCheck" x:Uid="ProfSecEncrypt"
@@ -245,8 +243,6 @@
                                         </StackPanel>
                                     </Grid>
                                 </StackPanel>
-                            </PivotItem>
-                        </Pivot>
                     </StackPanel>
 
                     <!-- 5. OCR -->

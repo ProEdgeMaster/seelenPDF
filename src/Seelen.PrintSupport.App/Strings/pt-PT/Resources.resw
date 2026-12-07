@@ -182,8 +182,8 @@
   <data name="ProfArchProcess.Header" xml:space="preserve"><value>N.º de processo / registo</value></data>
   <data name="ProfArchType.Header" xml:space="preserve"><value>Tipologia documental</value></data>
   <data name="ProfAutoSaveSidecar.Content" xml:space="preserve"><value>Gerar ficheiro sidecar OAIS (.metadata.json com SHA-256)</value></data>
-  <data name="ProfPdfTabGeneral.Header" xml:space="preserve"><value>Geral</value></data>
-  <data name="ProfPdfTabSecurity.Header" xml:space="preserve"><value>Segurança</value></data>
+  <data name="ProfPdfSecGeneral.Text" xml:space="preserve"><value>Geral</value></data>
+  <data name="ProfPdfSecSecurity.Text" xml:space="preserve"><value>Segurança</value></data>
   <data name="ProfSecPdfAConflict.Message" xml:space="preserve"><value>A norma ISO 19005 (PDF/A) proíbe encriptação por palavra-passe. Desative o PDF/A para configurar segurança.</value></data>
   <data name="ProfSecEncrypt.Content" xml:space="preserve"><value>Encriptar documento PDF para proteger os conteúdos</value></data>
   <data name="ProfSecRequireOpenPwd.Content" xml:space="preserve"><value>Exigir uma palavra-passe para abrir o documento PDF</value></data>
