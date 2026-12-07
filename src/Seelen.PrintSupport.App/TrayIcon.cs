@@ -54,7 +54,12 @@ internal sealed class TrayIcon : IDisposable
         };
         if (RegisterClassEx(ref wc) == 0) throw new InvalidOperationException("RegisterClassEx failed: " + Marshal.GetLastWin32Error());
         _hwnd = CreateWindowEx(0, _className, "Seelen tray", 0, 0, 0, 0, 0, HwndMessage, 0, wc.hInstance, 0);
-        if (_hwnd == 0) throw new InvalidOperationException("CreateWindowEx failed: " + Marshal.GetLastWin32Error());
+        if (_hwnd == 0)
+        {
+            var err = Marshal.GetLastWin32Error();
+            UnregisterClass(_className, wc.hInstance);
+            throw new InvalidOperationException("CreateWindowEx failed: " + err);
+        }
 
         _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
         var info = new StockIconInfo { cbSize = (uint)Marshal.SizeOf<StockIconInfo>() };

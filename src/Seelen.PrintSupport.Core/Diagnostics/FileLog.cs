@@ -9,7 +9,8 @@ public static class FileLog
 {
     public const long DefaultMaxBytes = 2 * 1024 * 1024;
     public const int DefaultMaxArchives = 5;
-    private static readonly object Gate = new();
+    private static readonly Lock Gate = new();
+    private static readonly Mutex CrossProcessMutex = new(false, @"Local\SeelenPrintSupport.FileLog");
 
     public static LogLevel MinimumLevel { get; set; } = LogLevel.Info;
     public static long MaxBytes { get; set; } = DefaultMaxBytes;
@@ -60,19 +61,29 @@ public static class FileLog
         {
             lock (Gate)
             {
-                if (File.Exists(logPath) && new FileInfo(logPath).Length >= maxBytes)
-                    RotateLocked(logPath, maxArchives);
-
-                var tag = level switch
+                bool acquired = false;
+                try { acquired = CrossProcessMutex.WaitOne(50); }
+                catch (AbandonedMutexException) { acquired = true; }
+                try
                 {
-                    LogLevel.Debug => "DEBUG",
-                    LogLevel.Info => "INFO",
-                    LogLevel.Warn => "WARN",
-                    LogLevel.Error => "ERROR",
-                    LogLevel.Audit => "AUDIT",
-                    _ => "INFO",
-                };
-                File.AppendAllText(logPath, $"{DateTimeOffset.UtcNow:yyyy-MM-ddTHH:mm:ss.fffZ} [{tag}] [pid {Environment.ProcessId}] {message}{Environment.NewLine}");
+                    if (File.Exists(logPath) && new FileInfo(logPath).Length >= maxBytes)
+                        RotateLocked(logPath, maxArchives);
+
+                    var tag = level switch
+                    {
+                        LogLevel.Debug => "DEBUG",
+                        LogLevel.Info => "INFO",
+                        LogLevel.Warn => "WARN",
+                        LogLevel.Error => "ERROR",
+                        LogLevel.Audit => "AUDIT",
+                        _ => "INFO",
+                    };
+                    File.AppendAllText(logPath, $"{DateTimeOffset.UtcNow:yyyy-MM-ddTHH:mm:ss.fffZ} [{tag}] [pid {Environment.ProcessId}] {message}{Environment.NewLine}");
+                }
+                finally
+                {
+                    if (acquired) try { CrossProcessMutex.ReleaseMutex(); } catch (ApplicationException) { }
+                }
             }
         }
         catch (Exception) { }
