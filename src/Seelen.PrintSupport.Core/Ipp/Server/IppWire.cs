@@ -164,9 +164,15 @@ public static class IppWire
                 current = null;
                 continue;
             }
+            if (group is null) throw new InvalidDataException("IPP attribute before any attribute group.");
+
+            budget -= 5;
+            if (budget < 0) throw new InvalidDataException("IPP attributes exceed the size limit.");
 
             await s.ReadExactlyAsync(len, ct).ConfigureAwait(false);
             int nameLen = BinaryPrimitives.ReadUInt16BigEndian(len);
+            budget -= nameLen;
+            if (budget < 0) throw new InvalidDataException("IPP attributes exceed the size limit.");
             string name = "";
             if (nameLen > 0)
             {
@@ -177,12 +183,10 @@ public static class IppWire
 
             await s.ReadExactlyAsync(len, ct).ConfigureAwait(false);
             int valueLen = BinaryPrimitives.ReadUInt16BigEndian(len);
+            budget -= valueLen;
+            if (budget < 0) throw new InvalidDataException("IPP attributes exceed the size limit.");
             var data = new byte[valueLen];
             if (valueLen > 0) await s.ReadExactlyAsync(data, ct).ConfigureAwait(false);
-
-            budget -= nameLen + valueLen + 5;
-            if (budget < 0) throw new InvalidDataException("IPP attributes exceed the size limit.");
-            if (group is null) throw new InvalidDataException("IPP attribute before any attribute group.");
 
             if (nameLen > 0)
             {

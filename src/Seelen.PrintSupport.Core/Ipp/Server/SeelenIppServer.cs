@@ -24,7 +24,11 @@ public sealed class SeelenIppServer(
     private const ushort ErrOperationNotSupported = 0x0501;
     private const ushort ErrInternal = 0x0500;
 
+    private const int MaxConcurrentRequests = 16;
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromMinutes(2);
+
     private readonly HttpListener _listener = new();
+    private readonly SemaphoreSlim _concurrency = new(MaxConcurrentRequests, MaxConcurrentRequests);
     private readonly DateTimeOffset _started = DateTimeOffset.UtcNow;
     private CancellationTokenSource? _cts;
     private Task? _loop;
@@ -60,14 +64,44 @@ public sealed class SeelenIppServer(
             {
                 break;
             }
-            _ = Task.Run(() => HandleAsync(ctx, ct), ct);
+            try
+            {
+                await _concurrency.WaitAsync(ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                try { ctx.Response.Abort(); } catch (Exception) { }
+                break;
+            }
+            _ = HandleWithConcurrencyReleaseAsync(ctx, ct);
+        }
+    }
+
+    private async Task HandleWithConcurrencyReleaseAsync(HttpListenerContext ctx, CancellationToken ct)
+    {
+        try
+        {
+            await HandleAsync(ctx, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            try { _concurrency.Release(); } catch (ObjectDisposedException) { }
         }
     }
 
     private async Task HandleAsync(HttpListenerContext ctx, CancellationToken ct)
     {
+        using var reqCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        reqCts.CancelAfter(RequestTimeout);
+        var reqCt = reqCts.Token;
         try
         {
+            if (!IsLoopbackHost(ctx.Request.UserHostName))
+            {
+                ctx.Response.StatusCode = 403;
+                return;
+            }
+
             if (ctx.Request.HttpMethod != "POST" || ctx.Request.ContentType?.StartsWith("application/ipp", StringComparison.OrdinalIgnoreCase) != true)
             {
                 // Browsers and probes: a short status page instead of an error.
@@ -78,15 +112,15 @@ public sealed class SeelenIppServer(
                 return;
             }
 
-            var request = await IppWire.ReadAsync(ctx.Request.InputStream, ct).ConfigureAwait(false);
-            var response = await DispatchAsync(request, ctx.Request.InputStream, ct).ConfigureAwait(false);
+            var request = await IppWire.ReadAsync(ctx.Request.InputStream, reqCt).ConfigureAwait(false);
+            var response = await DispatchAsync(request, ctx.Request.InputStream, reqCt).ConfigureAwait(false);
             Trace?.Invoke($"op=0x{request.Code:X4} ipp={request.Major}.{request.Minor} format={request.GetString(IppTag.OperationAttributes, "document-format")} -> status=0x{response.Code:X4}");
 
             var bytes = IppWire.Write(response);
             ctx.Response.StatusCode = 200;
             ctx.Response.ContentType = "application/ipp";
             ctx.Response.ContentLength64 = bytes.Length;
-            await ctx.Response.OutputStream.WriteAsync(bytes, ct).ConfigureAwait(false);
+            await ctx.Response.OutputStream.WriteAsync(bytes, reqCt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -222,6 +256,14 @@ public sealed class SeelenIppServer(
         });
     }
 
+    private static bool IsLoopbackHost(string? userHostName)
+    {
+        if (string.IsNullOrWhiteSpace(userHostName)) return false;
+        if (!Uri.TryCreate("http://" + userHostName, UriKind.Absolute, out var uri)) return false;
+        if (string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase)) return true;
+        return IPAddress.TryParse(uri.Host, out var ip) && IPAddress.IsLoopback(ip);
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_cts is not null) await _cts.CancelAsync().ConfigureAwait(false);
@@ -231,6 +273,7 @@ public sealed class SeelenIppServer(
         {
             try { await _loop.ConfigureAwait(false); } catch (OperationCanceledException) { }
         }
+        _concurrency.Dispose();
         _cts?.Dispose();
     }
 }
