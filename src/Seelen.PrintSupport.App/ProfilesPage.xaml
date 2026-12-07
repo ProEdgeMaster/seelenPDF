@@ -1,4 +1,4 @@
-<Page
+﻿<Page
     x:Class="Seelen.PrintSupport.App.ProfilesPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -29,17 +29,17 @@
 
             <TextBlock x:Uid="ProfileLabel" Grid.Column="1" VerticalAlignment="Center"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <ComboBox x:Name="ProfileCombo" x:Uid="DetailsProfile" Grid.Column="2" MinWidth="210" MinHeight="32"
+            <ComboBox x:Name="ProfileCombo" x:Uid="DetailsProfile" Grid.Column="2" MinWidth="160" MinHeight="40"
                       VerticalAlignment="Center" DisplayMemberPath="Name" SelectionChanged="OnProfileSelectionChanged" />
-            <Button x:Name="RenameProfileBtn" x:Uid="ProfileRenameBtn" Grid.Column="3" MinHeight="32" MinWidth="36"
+            <Button x:Name="RenameProfileBtn" x:Uid="ProfileRenameBtn" Grid.Column="3" MinHeight="40" MinWidth="40"
                     VerticalAlignment="Center" Click="OnRenameProfile">
                 <FontIcon Glyph="&#xE70F;" FontSize="14" />
             </Button>
-            <Button x:Name="NewProfileBtn" x:Uid="ProfileNewBtn" Grid.Column="4" MinHeight="32" MinWidth="36"
+            <Button x:Name="NewProfileBtn" x:Uid="ProfileNewBtn" Grid.Column="4" MinHeight="40" MinWidth="40"
                     VerticalAlignment="Center" Click="OnNewProfile">
                 <FontIcon Glyph="&#xE710;" FontSize="14" />
             </Button>
-            <Button x:Name="DeleteProfileBtn" x:Uid="ProfileDeleteBtn" Grid.Column="5" MinHeight="32" MinWidth="36"
+            <Button x:Name="DeleteProfileBtn" x:Uid="ProfileDeleteBtn" Grid.Column="5" MinHeight="40" MinWidth="40"
                     VerticalAlignment="Center" Click="OnDeleteProfile">
                 <FontIcon Glyph="&#xE74D;" FontSize="14" />
             </Button>
@@ -49,7 +49,9 @@
                  Severity="Informational" IsClosable="False" IsOpen="False" Visibility="Collapsed" />
 
         <NavigationView x:Name="Nav" Grid.Row="2"
-                        PaneDisplayMode="Left"
+                        PaneDisplayMode="Auto"
+                        CompactModeThresholdWidth="320"
+                        ExpandedModeThresholdWidth="560"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="False"
                         IsPaneToggleButtonVisible="False"
@@ -96,9 +98,9 @@
 
                         <TextBox x:Name="DocSubjectBox" x:Uid="DetailsSubject" MaxLength="256" TextChanged="OnFieldTextChanged" />
                         <TextBox x:Name="DocKeywordsBox" x:Uid="KeywordsBox" MaxLength="256" TextChanged="OnFieldTextChanged" />
-                        <ComboBox x:Name="DocLangCombo" x:Uid="DetailsLang" HorizontalAlignment="Stretch" MinHeight="32"
+                        <ComboBox x:Name="DocLangCombo" x:Uid="DetailsLang" HorizontalAlignment="Stretch" MinHeight="40"
                                   DisplayMemberPath="Label" SelectionChanged="OnLanguageChanged" />
-                        <TextBox x:Name="DocLangCustomBox" x:Uid="DetailsLangCode" MaxLength="35" MinHeight="32"
+                        <TextBox x:Name="DocLangCustomBox" x:Uid="DetailsLangCode" MaxLength="35" MinHeight="40"
                                  Visibility="Collapsed" TextChanged="OnFieldTextChanged" />
 
                         <Expander x:Uid="ProfArchivalExpander" IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
@@ -146,8 +148,8 @@
                                 <ColumnDefinition Width="170" />
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="SaveDefaultFolderBox" x:Uid="ProfFolderPath" TextChanged="OnTemplateChanged" />
-                            <Button x:Name="SaveBrowseFolderBtn" x:Uid="ProfBrowseFolderBtn" Grid.Column="1" Content="…"
-                                    VerticalAlignment="Bottom" MinHeight="32" Click="OnBrowseSaveFolder" />
+                            <Button x:Name="SaveBrowseFolderBtn" x:Uid="ProfBrowseSaveFolderBtn" Grid.Column="1" Content="…"
+                                    VerticalAlignment="Bottom" MinHeight="40" Click="OnBrowseSaveFolder" />
                             <ComboBox x:Name="SaveFolderTokenCombo" x:Uid="AddTokenCombo" Grid.Column="2" HorizontalAlignment="Stretch"
                                       SelectionChanged="OnInsertSaveFolderToken" />
                         </Grid>
@@ -170,8 +172,8 @@
                                 <ColumnDefinition Width="170" />
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="AutoSaveFolderBox" x:Uid="ProfAutoSaveFolder" TextChanged="OnTemplateChanged" />
-                            <Button x:Name="AutoSaveBrowseBtn" x:Uid="ProfBrowseFolderBtn" Grid.Column="1" Content="…"
-                                    VerticalAlignment="Bottom" MinHeight="32" Click="OnBrowseAutoSaveFolder" />
+                            <Button x:Name="AutoSaveBrowseBtn" x:Uid="ProfBrowseAutoSaveBtn" Grid.Column="1" Content="…"
+                                    VerticalAlignment="Bottom" MinHeight="40" Click="OnBrowseAutoSaveFolder" />
                             <ComboBox x:Name="AutoSaveTokenCombo" x:Uid="AddTokenCombo" Grid.Column="2" HorizontalAlignment="Stretch"
                                       SelectionChanged="OnInsertAutoSaveToken" />
                         </Grid>
@@ -189,8 +191,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="HotFolderPathBox" x:Uid="ProfHotFolderPath" TextChanged="OnFieldModified" />
-                            <Button x:Name="HotFolderBrowseBtn" x:Uid="ProfBrowseFolderBtn" Grid.Column="1" Content="…"
-                                    VerticalAlignment="Bottom" MinHeight="32" Click="OnBrowseHotFolder" />
+                            <Button x:Name="HotFolderBrowseBtn" x:Uid="ProfBrowseHotFolderBtn" Grid.Column="1" Content="…"
+                                    VerticalAlignment="Bottom" MinHeight="40" Click="OnBrowseHotFolder" />
                         </Grid>
                     </StackPanel>
 
@@ -275,9 +277,9 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button x:Uid="ApplyButton" Grid.Column="1" MinWidth="96" MinHeight="32"
+            <Button x:Uid="ApplyButton" Grid.Column="1" MinWidth="96" MinHeight="40"
                     Style="{StaticResource AccentButtonStyle}" Click="OnSaveAndClose" />
-            <Button x:Uid="CancelButton" Grid.Column="2" MinWidth="96" MinHeight="32"
+            <Button x:Uid="CancelButton" Grid.Column="2" MinWidth="96" MinHeight="40"
                     Click="OnCancel">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="Escape" />

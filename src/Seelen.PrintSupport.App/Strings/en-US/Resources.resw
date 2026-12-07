@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -286,4 +286,10 @@
   <data name="ProfHotFolderPath.PlaceholderText" xml:space="preserve"><value>e.g. C:\SeelenHotFolder\In</value></data>
   <data name="ProfErrHotFolderInvalid" xml:space="preserve"><value>Select a valid folder to watch for the Hot Folder.</value></data>
   <data name="ProfErrHotFolderLoop" xml:space="preserve"><value>The Hot Folder cannot be the same as or nested inside the AutoSave output folder.</value></data>
+  <data name="ProfBrowseAutoSaveBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Browse auto-save destination folder</value></data>
+  <data name="ProfBrowseAutoSaveBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Browse auto-save destination folder</value></data>
+  <data name="ProfBrowseSaveFolderBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Browse save folder template</value></data>
+  <data name="ProfBrowseSaveFolderBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Browse save folder template</value></data>
+  <data name="ProfBrowseHotFolderBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Browse watched folder</value></data>
+  <data name="ProfBrowseHotFolderBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Browse watched folder</value></data>
 </root>
