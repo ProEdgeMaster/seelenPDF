@@ -16,7 +16,7 @@
     <InternalsVisibleTo Include="Seelen.PrintSupport.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.*" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.*" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.*" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.*" />
     <!-- Transitive via iText (signature module, unused). It ships the same DLL under lib and runtimes, which MSIX rejects. -->
