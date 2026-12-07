@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -13,11 +13,14 @@ namespace Seelen.PrintSupport.App;
 /// </summary>
 internal sealed partial class ProfilesWindow : Window
 {
+    private const int GwlHwndParent = -8;
+    private const int SwRestore = 9;
+
     private readonly ProfilesPage _page;
     private bool _allowClose;
     private bool _confirming;
 
-    public ProfilesWindow(Action? onClosed = null)
+    public ProfilesWindow(Action? onClosed = null, nint ownerHwnd = 0)
     {
         SystemBackdrop = new MicaBackdrop();
         ExtendsContentIntoTitleBar = true;
@@ -28,10 +31,14 @@ internal sealed partial class ProfilesWindow : Window
         Title = Res.Get("ProfilesWindowTitle");
 
         var hwnd = WindowNative.GetWindowHandle(this);
+        if (ownerHwnd != 0)
+            SetWindowLongPtr(hwnd, GwlHwndParent, ownerHwnd);
+
         SettingsWindow.SizeForDisplay(AppWindow, hwnd, widthDip: 880, heightDip: 600);
         AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
         AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
-        AppPreferencesRuntime.RegisterWindow(this, alwaysOnTopEligible: false);
+        // Inherit AlwaysOnTop eligibility when owned by Print Preferences so it never opens behind it.
+        AppPreferencesRuntime.RegisterWindow(this, alwaysOnTopEligible: ownerHwnd != 0);
         AppWindow.Closing += (sender, args) =>
         {
             if (_allowClose || !_page.IsDirty) return;
@@ -64,9 +71,18 @@ internal sealed partial class ProfilesWindow : Window
 
     public void ShowAndActivate()
     {
+        var hwnd = WindowNative.GetWindowHandle(this);
+        ShowWindow(hwnd, SwRestore);
         Activate();
-        SetForegroundWindow(WindowNative.GetWindowHandle(this));
+        SetForegroundWindow(hwnd);
     }
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static partial nint SetWindowLongPtr(nint hWnd, int nIndex, nint dwNewLong);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ShowWindow(nint hWnd, int nCmdShow);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

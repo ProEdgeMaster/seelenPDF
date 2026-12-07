@@ -16,6 +16,9 @@ public sealed partial class SettingsPage : Page
     /// <summary>The custom title-bar drag region.</summary>
     public UIElement DragRegion => TitleBarRegion;
 
+    /// <summary>Host window handle so child windows (Profiles) stay above Print Preferences.</summary>
+    internal nint OwnerHwnd { get; set; }
+
     public SettingsPage(SettingsViewModel viewModel)
     {
         ViewModel = viewModel;
@@ -79,7 +82,7 @@ public sealed partial class SettingsPage : Page
             {
                 _profilesWindow = null;
                 ViewModel.ReloadProfiles();
-            });
+            }, OwnerHwnd);
         _profilesWindow.ShowAndActivate();
     }
 

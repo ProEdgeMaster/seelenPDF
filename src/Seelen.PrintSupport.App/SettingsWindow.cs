@@ -35,6 +35,7 @@ public sealed partial class SettingsWindow : Window
         TitleBarInsets.Apply(this, page.DragRegion);
 
         var hwnd = WindowNative.GetWindowHandle(this);
+        page.OwnerHwnd = hwnd;
         if (ownerWindowId.Value != 0)
         {
             SetWindowLongPtr(hwnd, GwlHwndParent, (nint)ownerWindowId.Value);
