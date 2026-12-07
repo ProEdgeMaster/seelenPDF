@@ -60,7 +60,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     public ObservableCollection<PrintProfile> Profiles { get; } = [];
 
     [ObservableProperty] public partial PrintProfile? SelectedProfile { get; set; }
-    [ObservableProperty] public partial bool CanChangeProfile { get; set; } = true;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsProfileLocked))]
+    public partial bool CanChangeProfile { get; set; } = true;
+    public bool IsProfileLocked => !CanChangeProfile;
     [ObservableProperty] public partial string ProfileSummary { get; set; } = "";
 
     [ObservableProperty] public partial string PrinterName { get; set; }
@@ -82,7 +84,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial bool AutoRoute { get; set; }
 
     [ObservableProperty] public partial bool HasManagedSettings { get; set; }
-    [ObservableProperty] public partial bool CanEditAutoRoute { get; set; } = true;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsAutoRouteLocked))]
+    public partial bool CanEditAutoRoute { get; set; } = true;
+    public bool IsAutoRouteLocked => !CanEditAutoRoute;
 
     [ObservableProperty] public partial bool Watermark { get; set; }
     [ObservableProperty] public partial string WatermarkText { get; set; } = "";

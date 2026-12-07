@@ -1,5 +1,8 @@
+using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Seelen.PrintSupport.Core.Diagnostics;
 
 namespace Seelen.PrintSupport.App;
@@ -19,6 +22,40 @@ public sealed partial class SettingsPage : Page
         ViewModel.ConfirmDiscard = ConfirmDiscardAsync;
         InitializeComponent();
         Loaded += OnLoaded;
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        Unloaded += (_, _) => ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(SettingsViewModel.HasError) or nameof(SettingsViewModel.Watermark)
+            or nameof(SettingsViewModel.WatermarkText))) return;
+
+        var watermarkInvalid = ViewModel.HasError && ViewModel.Watermark
+            && string.IsNullOrWhiteSpace(ViewModel.WatermarkText);
+        WatermarkError.Visibility = watermarkInvalid ? Visibility.Visible : Visibility.Collapsed;
+        if (watermarkInvalid && e.PropertyName == nameof(SettingsViewModel.HasError))
+            WatermarkBox.Focus(FocusState.Programmatic);
+    }
+
+    private void OnToggleRowTapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (IsInsideToggleSwitch(e.OriginalSource as DependencyObject)) return;
+
+        if (ReferenceEquals(sender, AutoRouteRow) && AutoRouteSwitch.IsEnabled)
+            ViewModel.AutoRoute = !ViewModel.AutoRoute;
+        else if (ReferenceEquals(sender, WatermarkRow) && WatermarkSwitch.IsEnabled)
+            ViewModel.Watermark = !ViewModel.Watermark;
+    }
+
+    private static bool IsInsideToggleSwitch(DependencyObject? node)
+    {
+        while (node is not null)
+        {
+            if (node is ToggleSwitch) return true;
+            node = VisualTreeHelper.GetParent(node);
+        }
+        return false;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

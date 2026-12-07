@@ -292,4 +292,7 @@
   <data name="ProfBrowseSaveFolderBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Procurar pasta de modelos de gravação</value></data>
   <data name="ProfBrowseHotFolderBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Procurar pasta vigiada</value></data>
   <data name="ProfBrowseHotFolderBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Procurar pasta vigiada</value></data>
+  <data name="SettingLockedByOrg.Text" xml:space="preserve"><value>Definido pela sua organização</value></data>
+  <data name="CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Cancelar (Esc)</value></data>
+  <data name="ApplyButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Aplicar (Ctrl+Enter)</value></data>
 </root>

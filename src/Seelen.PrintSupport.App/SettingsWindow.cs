@@ -32,6 +32,7 @@ public sealed partial class SettingsWindow : Window
         var page = new SettingsPage(vm);
         Content = page;
         SetTitleBar(page.DragRegion);
+        TitleBarInsets.Apply(this, page.DragRegion);
 
         var hwnd = WindowNative.GetWindowHandle(this);
         if (ownerWindowId.Value != 0)
@@ -45,7 +46,7 @@ public sealed partial class SettingsWindow : Window
         appWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
         if (appWindow.Presenter is OverlappedPresenter p)
         {
-            p.IsMaximizable = false;
+            p.IsMaximizable = ownerWindowId.Value == 0;
             p.IsMinimizable = ownerWindowId.Value == 0;
         }
         AppPreferencesRuntime.RegisterWindow(this, alwaysOnTopEligible: ownerWindowId.Value != 0);

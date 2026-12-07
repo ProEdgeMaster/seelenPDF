@@ -292,4 +292,7 @@
   <data name="ProfBrowseSaveFolderBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Browse save folder template</value></data>
   <data name="ProfBrowseHotFolderBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Browse watched folder</value></data>
   <data name="ProfBrowseHotFolderBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Browse watched folder</value></data>
+  <data name="SettingLockedByOrg.Text" xml:space="preserve"><value>Managed by your organization</value></data>
+  <data name="CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Cancel (Esc)</value></data>
+  <data name="ApplyButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Apply (Ctrl+Enter)</value></data>
 </root>

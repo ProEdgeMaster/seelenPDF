@@ -5,7 +5,7 @@
     xmlns:local="using:Seelen.PrintSupport.App"
     Background="Transparent">
 
-    <!-- Order = importance: destination, archiving, watermark, printer options, then technical status. Actions stay pinned at the bottom. -->
+    <!-- Order = importance: profile, destination, watermark, printer options, then technical status. Actions stay pinned at the bottom. -->
     <Grid Padding="20,0,20,16" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" MinHeight="48" />
@@ -31,84 +31,105 @@
 
         <!-- The scrollbar sits in the page's right gutter, so content edges line up with the footer. -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" IsTabStop="False" Margin="0,0,-16,0">
-            <StackPanel Spacing="24" Padding="0,8,16,8">
+            <StackPanel Spacing="16" Padding="0,8,16,8">
                 <InfoBar x:Uid="ManagedByOrgBanner" Severity="Informational" IsClosable="False"
                          IsOpen="{x:Bind ViewModel.HasManagedSettings, Mode=OneWay}"
                          Visibility="{x:Bind ViewModel.HasManagedSettings, Mode=OneWay}" />
 
-                <StackPanel Spacing="6">
-                    <Grid ColumnSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <ComboBox x:Uid="DetailsProfile" HorizontalAlignment="Stretch" MinHeight="32"
-                                  DisplayMemberPath="Name"
-                                  IsEnabled="{x:Bind ViewModel.CanChangeProfile, Mode=OneWay}"
-                                  ItemsSource="{x:Bind ViewModel.Profiles}"
-                                  SelectedItem="{x:Bind ViewModel.SelectedProfile, Mode=TwoWay}" />
-                        <Button x:Uid="OpenProfilesBtn" Grid.Column="1" VerticalAlignment="Bottom" MinHeight="32"
-                                Click="OnOpenProfiles" />
-                    </Grid>
-                    <TextBlock Text="{x:Bind ViewModel.ProfileSummary, Mode=OneWay}" TextWrapping="Wrap"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
+                <!-- Profile: the decision that conditions everything else, so it leads and shows what it imposes. -->
+                <Border Style="{StaticResource SettingsCardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Uid="DetailsProfile" HorizontalAlignment="Stretch" MinHeight="{StaticResource ControlMinHeight}"
+                                      DisplayMemberPath="Name"
+                                      IsEnabled="{x:Bind ViewModel.CanChangeProfile, Mode=OneWay}"
+                                      ItemsSource="{x:Bind ViewModel.Profiles}"
+                                      SelectedItem="{x:Bind ViewModel.SelectedProfile, Mode=TwoWay}" />
+                            <Button x:Uid="OpenProfilesBtn" Grid.Column="1" VerticalAlignment="Bottom"
+                                    MinHeight="{StaticResource ControlMinHeight}" Click="OnOpenProfiles" />
+                        </Grid>
+                        <TextBlock Text="{x:Bind ViewModel.ProfileSummary, Mode=OneWay}" TextWrapping="Wrap"
+                                   Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <TextBlock x:Uid="SettingLockedByOrg" Style="{StaticResource HintTextStyle}"
+                                   Visibility="{x:Bind ViewModel.IsProfileLocked, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
 
                 <!-- 1. Destination -->
-                <StackPanel Spacing="8">
-                    <TextBlock x:Uid="SecDestination" AutomationProperties.HeadingLevel="Level2"
-                               FontSize="16" FontWeight="SemiBold" />
-                    <Grid ColumnSpacing="12" MinHeight="32">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Uid="AutoRouteLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        <ToggleSwitch x:Uid="AutoRouteToggle" Grid.Column="1" MinWidth="0" MinHeight="32" Margin="0,0,-12,0" OnContent="" OffContent=""
-                                      IsEnabled="{x:Bind ViewModel.CanEditAutoRoute, Mode=OneWay}"
-                                      IsOn="{x:Bind ViewModel.AutoRoute, Mode=TwoWay}" />
-                    </Grid>
-                </StackPanel>
+                <Border Style="{StaticResource SettingsCardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Uid="SecDestination" AutomationProperties.HeadingLevel="Level2"
+                                   Style="{StaticResource SectionHeadingTextStyle}" />
+                        <!-- The whole row toggles the switch, not just the thumb (WCAG 2.5.8 target size). -->
+                        <Grid x:Name="AutoRouteRow" ColumnSpacing="12" MinHeight="{StaticResource ControlMinHeight}"
+                              Background="Transparent" Tapped="OnToggleRowTapped">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Uid="AutoRouteLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <ToggleSwitch x:Name="AutoRouteSwitch" x:Uid="AutoRouteToggle" Grid.Column="1" MinWidth="0"
+                                          MinHeight="{StaticResource ControlMinHeight}" Margin="0,0,-12,0" OnContent="" OffContent=""
+                                          IsEnabled="{x:Bind ViewModel.CanEditAutoRoute, Mode=OneWay}"
+                                          IsOn="{x:Bind ViewModel.AutoRoute, Mode=TwoWay}" />
+                        </Grid>
+                        <TextBlock x:Uid="SettingLockedByOrg" Style="{StaticResource HintTextStyle}"
+                                   Visibility="{x:Bind ViewModel.IsAutoRouteLocked, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
 
                 <!-- 2. Watermark -->
-                <StackPanel Spacing="8">
-                    <TextBlock x:Uid="SecWatermark" AutomationProperties.HeadingLevel="Level2"
-                               FontSize="16" FontWeight="SemiBold" />
-                    <Grid ColumnSpacing="12" MinHeight="32">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Uid="WatermarkLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        <ToggleSwitch x:Uid="WatermarkToggle" Grid.Column="1" MinWidth="0" MinHeight="32" Margin="0,0,-12,0" OnContent="" OffContent=""
-                                      IsOn="{x:Bind ViewModel.Watermark, Mode=TwoWay}" />
-                    </Grid>
-                    <TextBox x:Uid="WatermarkBox" MaxLength="64" MinHeight="32"
-                             Visibility="{x:Bind ViewModel.Watermark, Mode=OneWay}"
-                             Text="{x:Bind ViewModel.WatermarkText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                </StackPanel>
-
-                <!-- 5. Printer options (only when the printer exposes them) -->
-                <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasPrintOptions, Mode=OneWay}">
-                    <TextBlock x:Uid="SecPrintOptions" AutomationProperties.HeadingLevel="Level2"
-                               FontSize="16" FontWeight="SemiBold" />
-                    <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasQuality, Mode=OneWay}">
-                        <ComboBox x:Uid="QualityCombo" HorizontalAlignment="Stretch" MinHeight="32" DisplayMemberPath="Label"
-                                  ItemsSource="{x:Bind ViewModel.QualityChoices}"
-                                  SelectedItem="{x:Bind ViewModel.SelectedQuality, Mode=TwoWay}" />
-                        <TextBlock x:Uid="QualityHint" TextWrapping="Wrap"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Border Style="{StaticResource SettingsCardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Uid="SecWatermark" AutomationProperties.HeadingLevel="Level2"
+                                   Style="{StaticResource SectionHeadingTextStyle}" />
+                        <Grid x:Name="WatermarkRow" ColumnSpacing="12" MinHeight="{StaticResource ControlMinHeight}"
+                              Background="Transparent" Tapped="OnToggleRowTapped">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Uid="WatermarkLabel" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <ToggleSwitch x:Name="WatermarkSwitch" x:Uid="WatermarkToggle" Grid.Column="1" MinWidth="0"
+                                          MinHeight="{StaticResource ControlMinHeight}" Margin="0,0,-12,0" OnContent="" OffContent=""
+                                          IsOn="{x:Bind ViewModel.Watermark, Mode=TwoWay}" />
+                        </Grid>
+                        <TextBox x:Name="WatermarkBox" x:Uid="WatermarkBox" MaxLength="64" MinHeight="{StaticResource ControlMinHeight}"
+                                 Visibility="{x:Bind ViewModel.Watermark, Mode=OneWay}"
+                                 Text="{x:Bind ViewModel.WatermarkText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <!-- Inline validation: sits next to the field that caused it. -->
+                        <TextBlock x:Name="WatermarkError" Visibility="Collapsed" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                   Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
                     </StackPanel>
-                    <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasSides, Mode=OneWay}">
-                        <ComboBox x:Uid="SidesCombo" HorizontalAlignment="Stretch" MinHeight="32" DisplayMemberPath="Label"
-                                  ItemsSource="{x:Bind ViewModel.SidesChoices}"
-                                  SelectedItem="{x:Bind ViewModel.SelectedSides, Mode=TwoWay}" />
-                        <TextBlock x:Uid="SidesHint" TextWrapping="Wrap"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    </StackPanel>
-                </StackPanel>
+                </Border>
 
-                <!-- 6. Technical information, collapsed by default -->
+                <!-- 3. Printer options (only when the printer exposes them) -->
+                <Border Style="{StaticResource SettingsCardBorderStyle}"
+                        Visibility="{x:Bind ViewModel.HasPrintOptions, Mode=OneWay}">
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Uid="SecPrintOptions" AutomationProperties.HeadingLevel="Level2"
+                                   Style="{StaticResource SectionHeadingTextStyle}" />
+                        <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasQuality, Mode=OneWay}">
+                            <ComboBox x:Uid="QualityCombo" HorizontalAlignment="Stretch" MinHeight="{StaticResource ControlMinHeight}" DisplayMemberPath="Label"
+                                      ItemsSource="{x:Bind ViewModel.QualityChoices}"
+                                      SelectedItem="{x:Bind ViewModel.SelectedQuality, Mode=TwoWay}" />
+                            <TextBlock x:Uid="QualityHint" Style="{StaticResource HintTextStyle}" />
+                        </StackPanel>
+                        <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasSides, Mode=OneWay}">
+                            <ComboBox x:Uid="SidesCombo" HorizontalAlignment="Stretch" MinHeight="{StaticResource ControlMinHeight}" DisplayMemberPath="Label"
+                                      ItemsSource="{x:Bind ViewModel.SidesChoices}"
+                                      SelectedItem="{x:Bind ViewModel.SelectedSides, Mode=TwoWay}" />
+                            <TextBlock x:Uid="SidesHint" Style="{StaticResource HintTextStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Technical information, collapsed by default -->
                 <Expander x:Uid="PrinterExpander" IsExpanded="False" HorizontalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch">
                     <StackPanel Spacing="8">
@@ -156,15 +177,15 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button x:Uid="ResetButton" MinHeight="32" HorizontalAlignment="Left"
+            <Button x:Uid="ResetButton" MinHeight="{StaticResource ControlMinHeight}" HorizontalAlignment="Left"
                     Command="{x:Bind ViewModel.ResetCommand}" />
-            <Button x:Uid="CancelButton" Grid.Column="1" MinHeight="32" MinWidth="88"
+            <Button x:Name="CancelBtn" x:Uid="CancelButton" Grid.Column="1" MinHeight="{StaticResource ControlMinHeight}" MinWidth="88"
                     Command="{x:Bind ViewModel.CancelCommand}">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="Escape" />
                 </Button.KeyboardAccelerators>
             </Button>
-            <Button x:Uid="ApplyButton" Grid.Column="2" MinHeight="32" MinWidth="88"
+            <Button x:Name="ApplyBtn" x:Uid="ApplyButton" Grid.Column="2" MinHeight="{StaticResource ControlMinHeight}" MinWidth="88"
                     Style="{StaticResource AccentButtonStyle}"
                     Command="{x:Bind ViewModel.ApplyCommand}">
                 <Button.KeyboardAccelerators>
