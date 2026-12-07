@@ -1,0 +1,64 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Download and verify Ghostscript 10.08.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/gs10080w64.exe'
+          $expectedSha256 = '52A91B8BF09298788D7A57B9206127026C23EACD75405F0A131E26DC381DCE50'
+          $installer = Join-Path $env:RUNNER_TEMP 'gs10080w64.exe'
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          $actual = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
+          if ($actual -ne $expectedSha256) {
+            throw "Ghostscript SHA-256 mismatch! Expected $expectedSha256, got $actual"
+          }
+          & 7z x $installer "-o$PWD\third_party\ghostscript" -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "7z extraction failed" }
+
+      - name: Restore dependencies
+        run: dotnet restore tests/Seelen.PrintSupport.Tests/Seelen.PrintSupport.Tests.csproj
+
+      - name: Run unit tests
+        run: dotnet test tests/Seelen.PrintSupport.Tests/Seelen.PrintSupport.Tests.csproj --no-restore --configuration Release
+
+      - name: Build App (Release | x64)
+        run: dotnet build src/Seelen.PrintSupport.App/Seelen.PrintSupport.App.csproj -c Release -p:Platform=x64
+
+      - name: Pack unsigned MSIX artifact
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" -ErrorAction SilentlyContinue |
+                      Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $makeappx) { throw 'makeappx.exe not found on runner' }
+          $outDir = 'src\Seelen.PrintSupport.App\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64'
+          New-Item -ItemType Directory -Force -Path 'dist' | Out-Null
+          & $makeappx.FullName pack /d $outDir /p 'dist\Seelen.PrintSupport.msix' /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx failed with exit code $LASTEXITCODE" }
+
+      - name: Upload MSIX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Seelen.PrintSupport-unsigned-msix
+          path: dist/Seelen.PrintSupport.msix
+          if-no-files-found: error

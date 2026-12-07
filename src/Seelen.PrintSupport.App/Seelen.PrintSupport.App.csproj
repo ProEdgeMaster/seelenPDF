@@ -42,7 +42,7 @@
     <GsRoot>$(MSBuildThisFileDirectory)..\..\third_party\ghostscript\</GsRoot>
   </PropertyGroup>
   <ItemGroup Condition="'$(Platform)' == 'x64' And Exists('$(GsRoot)bin\gswin64c.exe')">
-    <Content Include="$(GsRoot)bin\gswin64c.exe;$(GsRoot)bin\gsdll64.dll;$(GsRoot)bin\gxpswin64.exe;$(GsRoot)bin\gxpsdll64.dll" Link="gs\bin\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(GsRoot)bin\*.exe;$(GsRoot)bin\*.dll" Link="gs\bin\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(GsRoot)lib\**\*" Link="gs\lib\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(GsRoot)Resource\**\*" Link="gs\Resource\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(GsRoot)iccprofiles\**\*" Link="gs\iccprofiles\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
