@@ -186,6 +186,7 @@ public static class VirtualPrinterInstaller
 
     public static async Task<InstallOutcome> RemoveNamedAsync(string printerName, CancellationToken ct)
     {
+        await InstallGate.WaitAsync(ct);
         try
         {
             var ok = await VirtualPrinterManager.RemoveVirtualPrinterAsync(printerName).AsTask(ct);
@@ -195,5 +196,6 @@ public static class VirtualPrinterInstaller
         {
             return new InstallOutcome(false, $"Removal threw {ex.GetType().Name} (0x{ex.HResult.ToString("X8", CultureInfo.InvariantCulture)}).");
         }
+        finally { InstallGate.Release(); }
     }
 }

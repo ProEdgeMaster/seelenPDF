@@ -63,7 +63,8 @@ internal sealed partial class ProfilesPage : Page
 
     public async Task<bool> ConfirmDiscardAsync()
     {
-        if (!_dirty || _dialogOpen || XamlRoot is null) return true;
+        if (!_dirty) return true;
+        if (_dialogOpen || XamlRoot is null) return false;
         _dialogOpen = true;
         try
         {

@@ -56,10 +56,21 @@ public static class JobProgressIpc
         try { files = Directory.GetFiles(dir, "*.prog"); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; }
 
+        var seenFiles = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
+        foreach (var known in lastSeen.Keys.Where(k => !seenFiles.Contains(k)).ToList())
+            lastSeen.Remove(known);
+
+        var staleCutoff = DateTime.UtcNow - TimeSpan.FromMinutes(15);
         foreach (var file in files)
         {
             try
             {
+                if (File.GetLastWriteTimeUtc(file) < staleCutoff)
+                {
+                    lastSeen.Remove(file);
+                    TryDelete(file);
+                    continue;
+                }
                 var line = File.ReadAllText(file).Trim();
                 if (lastSeen.TryGetValue(file, out var prev) && prev == line)
                     continue;
