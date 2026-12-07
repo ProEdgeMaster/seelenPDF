@@ -100,3 +100,9 @@ Or using a certificate already installed in your Windows certificate store:
 ## Third-Party Notice
 
 PDF/A conversion and PostScript/XPS rendering rely on **Ghostscript 10.08.0** (external process, licensed under **AGPL-3.0**). Binaries are not committed to this repository; follow [`third_party/ghostscript/README.md`](third_party/ghostscript/README.md) to fetch and verify them locally.
+
+---
+
+## Privacy Policy
+
+See [`PRIVACY.md`](PRIVACY.md) for full details on local-only processing and optional enterprise Syslog configuration.
