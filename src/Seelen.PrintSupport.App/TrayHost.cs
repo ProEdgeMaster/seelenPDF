@@ -122,6 +122,11 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         try
         {
             var settings = new LocalSettingsStore();
+            if (settings.Load().DisableLocalIppServer)
+            {
+                VirtualPrinterInstaller.Diag("IPP endpoint disabled (DisableLocalIppServer)");
+                return;
+            }
             var staging = Path.Combine(Windows.Storage.ApplicationData.Current.LocalCacheFolder.Path, "ipp-staging");
             PdfStager.PurgeStale(staging, TimeSpan.FromHours(24));
             _ipp = new SeelenIppServer(new IppPrinterOptions(), settings, new SaveAsSeelenDispatcher(prompter, p => OnSaved(p)), staging)
