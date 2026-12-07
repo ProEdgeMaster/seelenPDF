@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using Seelen.PrintSupport.Core.Contracts;
 using Seelen.PrintSupport.Core.Diagnostics;
@@ -29,6 +30,7 @@ public sealed class SeelenIppServer(
 
     private readonly HttpListener _listener = new();
     private readonly SemaphoreSlim _concurrency = new(MaxConcurrentRequests, MaxConcurrentRequests);
+    private readonly ConcurrentDictionary<Task, byte> _inFlight = new();
     private readonly DateTimeOffset _started = DateTimeOffset.UtcNow;
     private CancellationTokenSource? _cts;
     private Task? _loop;
@@ -73,7 +75,14 @@ public sealed class SeelenIppServer(
                 try { ctx.Response.Abort(); } catch (Exception) { }
                 break;
             }
-            _ = HandleWithConcurrencyReleaseAsync(ctx, ct);
+            var task = HandleWithConcurrencyReleaseAsync(ctx, ct);
+            _inFlight[task] = 0;
+            _ = task.ContinueWith(
+                static (completed, state) => ((ConcurrentDictionary<Task, byte>)state!).TryRemove(completed, out _),
+                _inFlight,
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
         }
     }
 
@@ -272,6 +281,12 @@ public sealed class SeelenIppServer(
         if (_loop is not null)
         {
             try { await _loop.ConfigureAwait(false); } catch (OperationCanceledException) { }
+        }
+        var active = _inFlight.Keys.ToArray();
+        if (active.Length > 0)
+        {
+            try { await Task.WhenAll(active).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false); }
+            catch (Exception) { }
         }
         _concurrency.Dispose();
         _cts?.Dispose();
