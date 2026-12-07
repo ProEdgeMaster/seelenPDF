@@ -74,11 +74,36 @@ public sealed partial class GhostscriptPdfaConverter(string root, string workDir
                 $"-sColorConversionStrategy={StrategyFor(colorModel)}", $"--permit-file-read={icc}",
                 $"-sOutputFile={output}", def, input,
             };
-            return await RunGhostscriptAsync(job, output, args, ct).ConfigureAwait(false);
+            var res = await RunGhostscriptAsync(job, output, args, ct).ConfigureAwait(false);
+            if (res.Applied && !HasPdfAIdentification(output, PdfALevels.Part(level)))
+            {
+                FileLog.Write($"pdfa: ghostscript output missing pdfaid:part={PdfALevels.Part(level)} (non-compliant); rejecting");
+                TryDelete(output);
+                return PdfArchiveResult.NotApplied("Ghostscript did not produce PDF/A identification");
+            }
+            return res;
         }
         finally
         {
             try { Directory.Delete(job, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private static bool HasPdfAIdentification(string pdfPath, int expectedPart)
+    {
+        try
+        {
+            using var reader = new PdfReader(pdfPath);
+            using var doc = new PdfDocument(reader);
+            var xmp = doc.GetXmpMetadata();
+            if (xmp is null) return false;
+            var part = xmp.GetPropertyString("http://www.aiim.org/pdfa/ns/id/", "part");
+            var conf = xmp.GetPropertyString("http://www.aiim.org/pdfa/ns/id/", "conformance");
+            return part == expectedPart.ToString(CultureInfo.InvariantCulture) && !string.IsNullOrWhiteSpace(conf);
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 
