@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 using Seelen.PrintSupport.Core.Settings;
 
@@ -21,6 +22,9 @@ public sealed record TemplateContext(
 /// </summary>
 public static class TemplateEngine
 {
+    private static readonly SearchValues<char> InvalidFileChars =
+        SearchValues.Create(Path.GetInvalidFileNameChars().Where(c => !char.IsControl(c)).ToArray());
+
     public static IReadOnlyList<string> AvailableTokens { get; } =
     [
         "<PrintJobName>",
@@ -50,8 +54,14 @@ public static class TemplateEngine
     public static string ResolveFileName(string? template, TemplateContext ctx)
     {
         var raw = ResolveText(string.IsNullOrWhiteSpace(template) ? "<Title>" : template, ctx);
-        var invalid = Path.GetInvalidFileNameChars();
-        var cleaned = new string(raw.Select(c => invalid.Contains(c) || char.IsControl(c) ? '_' : c).ToArray()).Trim(' ', '.');
+        var cleaned = string.Create(raw.Length, raw, static (span, src) =>
+        {
+            for (int i = 0; i < src.Length; i++)
+            {
+                var c = src[i];
+                span[i] = InvalidFileChars.Contains(c) || char.IsControl(c) ? '_' : c;
+            }
+        }).Trim(' ', '.');
         return string.IsNullOrWhiteSpace(cleaned) ? "document" : cleaned;
     }
 
@@ -79,10 +89,14 @@ public static class TemplateEngine
         var candidate = Path.Combine(folder, baseName + ext);
         if (!uniqueOnly || !File.Exists(candidate)) return candidate;
 
+        var existing = new HashSet<string>(
+            Directory.EnumerateFiles(folder, $"{baseName}*{ext}"),
+            StringComparer.OrdinalIgnoreCase);
+
         for (int i = 2; i < 10_000; i++)
         {
             var next = Path.Combine(folder, $"{baseName} ({i}){ext}");
-            if (!File.Exists(next)) return next;
+            if (!existing.Contains(next)) return next;
         }
         return Path.Combine(folder, $"{baseName}_{Guid.NewGuid():N}{ext}");
     }

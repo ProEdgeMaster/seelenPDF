@@ -143,7 +143,15 @@ internal static class SaveCoordinator
                                  ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                 Directory.CreateDirectory(autoFolder);
                 var autoPath = TemplateEngine.ResolveUniqueFilePath(autoFolder, suggestedFileName, ".pdf", profile.AutoSave.UniqueFilenamesOnly);
-                dest = new SaveDestination(File.Create(autoPath), autoPath);
+                var autoStream = new FileStream(autoPath, new FileStreamOptions
+                {
+                    Mode = FileMode.Create,
+                    Access = FileAccess.Write,
+                    Share = FileShare.None,
+                    Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
+                    BufferSize = 65536,
+                });
+                dest = new SaveDestination(autoStream, autoPath);
             }
             else
             {

@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Seelen.PrintSupport.Tests;
 
+[Collection("Ghostscript")]
 public sealed class GhostscriptPdfaConverterTests
 {
     private static string FindGsRoot()

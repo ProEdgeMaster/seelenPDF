@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Seelen.PrintSupport.Core.Diagnostics;
 using Seelen.PrintSupport.Core.Settings;
 using Windows.ApplicationModel;
 using Windows.Storage;
@@ -25,21 +26,25 @@ public sealed partial class HubPage : Page
         Loaded += (_, _) => RefreshPrinterStatus();
     }
 
-    public void RefreshPrinterStatus()
+    public async void RefreshPrinterStatus()
     {
-        var printers = VirtualPrinterInstaller.ListInstalledPrinters();
-        if (printers.Count > 0)
+        try
         {
-            PrinterStatusBar.Severity = InfoBarSeverity.Success;
-            PrinterStatusBar.Message = Res.Get("HubPrinterReady", printers.Count);
-            PrinterStatusBar.IsOpen = true;
+            var printers = await Task.Run(VirtualPrinterInstaller.ListInstalledPrinters);
+            if (printers.Count > 0)
+            {
+                PrinterStatusBar.Severity = InfoBarSeverity.Success;
+                PrinterStatusBar.Message = Res.Get("HubPrinterReady", printers.Count);
+                PrinterStatusBar.IsOpen = true;
+            }
+            else
+            {
+                PrinterStatusBar.Severity = InfoBarSeverity.Warning;
+                PrinterStatusBar.Message = Res.Get("HubPrinterMissing");
+                PrinterStatusBar.IsOpen = true;
+            }
         }
-        else
-        {
-            PrinterStatusBar.Severity = InfoBarSeverity.Warning;
-            PrinterStatusBar.Message = Res.Get("HubPrinterMissing");
-            PrinterStatusBar.IsOpen = true;
-        }
+        catch (Exception ex) { FileLog.Warn("HubPage RefreshPrinterStatus failed: " + ex.Message); }
     }
 
     private void OnAppOptionsClick(object sender, RoutedEventArgs e) => _openAppSettings();
@@ -95,7 +100,7 @@ public sealed partial class HubPage : Page
                 var folder = ApplicationData.Current.LocalFolder.Path;
                 Process.Start(new ProcessStartInfo("explorer.exe", folder) { UseShellExecute = true });
             }
-            catch (Exception) { }
+            catch (Exception ex) { FileLog.Warn("HubPage RefreshPrinterStatus failed: " + ex.Message); }
         }
     }
 

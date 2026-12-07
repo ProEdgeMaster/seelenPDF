@@ -12,7 +12,7 @@ namespace Seelen.PrintSupport.App;
 /// </summary>
 internal static class AppPreferencesRuntime
 {
-    private static readonly object Gate = new();
+    private static readonly Lock Gate = new();
     private static readonly List<(WeakReference<Window> Window, bool AlwaysOnTopEligible)> OpenWindows = [];
 
     public static void ApplyProcessPreferences(SeelenSettings? settings = null)

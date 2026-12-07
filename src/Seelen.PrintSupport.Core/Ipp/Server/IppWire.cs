@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Text;
 
@@ -176,9 +177,16 @@ public static class IppWire
             string name = "";
             if (nameLen > 0)
             {
-                var nameBytes = new byte[nameLen];
-                await s.ReadExactlyAsync(nameBytes, ct).ConfigureAwait(false);
-                name = Encoding.UTF8.GetString(nameBytes);
+                var rented = ArrayPool<byte>.Shared.Rent(nameLen);
+                try
+                {
+                    await s.ReadExactlyAsync(rented.AsMemory(0, nameLen), ct).ConfigureAwait(false);
+                    name = Encoding.UTF8.GetString(rented.AsSpan(0, nameLen));
+                }
+                finally
+                {
+                    ArrayPool<byte>.Shared.Return(rented);
+                }
             }
 
             await s.ReadExactlyAsync(len, ct).ConfigureAwait(false);
@@ -205,54 +213,66 @@ public static class IppWire
     public static byte[] Write(IppMessage m)
     {
         ArgumentNullException.ThrowIfNull(m);
-        using var ms = new MemoryStream();
-        Span<byte> head = stackalloc byte[8];
+        var writer = new ArrayBufferWriter<byte>(256);
+        var head = writer.GetSpan(8);
         head[0] = m.Major;
         head[1] = m.Minor;
         BinaryPrimitives.WriteUInt16BigEndian(head[2..], m.Code);
         BinaryPrimitives.WriteInt32BigEndian(head[4..], m.RequestId);
-        ms.Write(head);
+        writer.Advance(8);
 
         foreach (var g in m.Groups)
         {
-            ms.WriteByte((byte)g.Tag);
+            writer.GetSpan(1)[0] = (byte)g.Tag;
+            writer.Advance(1);
             foreach (var a in g.Attributes)
             {
                 for (int i = 0; i < a.Values.Count; i++)
-                    WriteValue(ms, i == 0 ? a.Name : "", a.Values[i]);
+                    WriteValue(writer, i == 0 ? a.Name : "", a.Values[i]);
             }
         }
-        ms.WriteByte((byte)IppTag.EndOfAttributes);
-        return ms.ToArray();
+        writer.GetSpan(1)[0] = (byte)IppTag.EndOfAttributes;
+        writer.Advance(1);
+        return writer.WrittenSpan.ToArray();
     }
 
-    private static void WriteValue(Stream s, string name, IppValue v)
+    private static void WriteValue(ArrayBufferWriter<byte> w, string name, IppValue v)
     {
         if (v.Members is null)
         {
-            WriteRaw(s, v.Tag, name, v.Data);
+            WriteRaw(w, v.Tag, name, v.Data);
             return;
         }
 
-        WriteRaw(s, IppTag.BeginCollection, name, []);
+        WriteRaw(w, IppTag.BeginCollection, name, []);
         foreach (var member in v.Members)
         {
-            WriteRaw(s, IppTag.MemberAttributeName, "", Encoding.UTF8.GetBytes(member.Name));
-            foreach (var mv in member.Values) WriteValue(s, "", mv);
+            var memberBytes = Encoding.UTF8.GetBytes(member.Name);
+            WriteRaw(w, IppTag.MemberAttributeName, "", memberBytes);
+            foreach (var mv in member.Values) WriteValue(w, "", mv);
         }
-        WriteRaw(s, IppTag.EndCollection, "", []);
+        WriteRaw(w, IppTag.EndCollection, "", []);
     }
 
-    private static void WriteRaw(Stream s, IppTag tag, string name, byte[] data)
+    private static void WriteRaw(ArrayBufferWriter<byte> w, IppTag tag, string name, byte[] data)
     {
-        var nameBytes = Encoding.UTF8.GetBytes(name);
-        Span<byte> two = stackalloc byte[2];
-        s.WriteByte((byte)tag);
-        BinaryPrimitives.WriteUInt16BigEndian(two, (ushort)nameBytes.Length);
-        s.Write(two);
-        s.Write(nameBytes);
-        BinaryPrimitives.WriteUInt16BigEndian(two, (ushort)data.Length);
-        s.Write(two);
-        s.Write(data);
+        int nameByteCount = name.Length == 0 ? 0 : Encoding.UTF8.GetByteCount(name);
+        var span = w.GetSpan(3 + nameByteCount + 2 + data.Length);
+        span[0] = (byte)tag;
+        BinaryPrimitives.WriteUInt16BigEndian(span[1..], (ushort)nameByteCount);
+        int pos = 3;
+        if (nameByteCount > 0)
+        {
+            Encoding.UTF8.GetBytes(name, span.Slice(pos, nameByteCount));
+            pos += nameByteCount;
+        }
+        BinaryPrimitives.WriteUInt16BigEndian(span[pos..], (ushort)data.Length);
+        pos += 2;
+        if (data.Length > 0)
+        {
+            data.CopyTo(span[pos..]);
+            pos += data.Length;
+        }
+        w.Advance(pos);
     }
 }

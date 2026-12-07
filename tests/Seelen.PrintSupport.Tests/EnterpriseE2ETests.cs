@@ -16,6 +16,7 @@ using Xunit;
 
 namespace Seelen.PrintSupport.Tests;
 
+[Collection("Ghostscript")]
 public sealed class EnterpriseE2ETests
 {
     private sealed class CapturingDispatcher : ISeelenWorkflowDispatcher
