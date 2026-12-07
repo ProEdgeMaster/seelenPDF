@@ -94,4 +94,67 @@ public sealed class SeelenJobPipelineTests
         Assert.Equal(JobOutcome.Canceled, job.Outcome);
         Assert.Empty(Directory.GetFileSystemEntries(staging));
     }
+
+    [Fact]
+    public async Task DeferOxpsToUi_EnqueuesOxpsWithoutRunningXpsToPdfInBackgroundTask()
+    {
+        using var dir = new TempDir();
+        var staging = Path.Combine(dir.Path, "staging");
+        var pending = Path.Combine(dir.Path, "pending");
+        var oxpsBytes = "PK\u0003\u0004dummy-oxps-payload"u8.ToArray();
+        var job = new FakeJob(Guid.NewGuid().ToString("N"), PdfStager.Oxps, oxpsBytes, uiLaunchEnabled: true);
+
+        var stages = new List<ProgressStage>();
+        var pipeline = new SeelenJobPipeline(
+            new MemSettings(new SeelenSettings()),
+            new NullDispatcher(),
+            staging,
+            pendingDir: pending,
+            progress: new SyncProgress<JobProgress>(p => stages.Add(p.Stage)),
+            deferOxpsToUi: true);
+
+        await pipeline.RunAsync(job, CancellationToken.None);
+
+        Assert.Equal(JobOutcome.Succeeded, job.Outcome);
+        Assert.DoesNotContain(ProgressStage.Converting, stages);
+        var enqueued = Directory.GetFiles(pending, "*.oxps");
+        Assert.Single(enqueued);
+    }
+
+    [Fact]
+    public async Task DeferPostScriptToUi_EnqueuesPsFileForGhostscript()
+    {
+        using var dir = new TempDir();
+        var staging = Path.Combine(dir.Path, "staging");
+        var pending = Path.Combine(dir.Path, "pending");
+        var psBytes = "%!PS-Adobe-3.0\n%%EOF\n"u8.ToArray();
+        var job = new FakeJob(Guid.NewGuid().ToString("N"), PdfStager.PostScript, psBytes, uiLaunchEnabled: true);
+
+        var pipeline = new SeelenJobPipeline(
+            new MemSettings(new SeelenSettings()),
+            new NullDispatcher(),
+            staging,
+            pendingDir: pending,
+            deferOxpsToUi: true);
+
+        await pipeline.RunAsync(job, CancellationToken.None);
+
+        Assert.Equal(JobOutcome.Succeeded, job.Outcome);
+        var enqueued = Directory.GetFiles(pending, "*.ps");
+        Assert.Single(enqueued);
+        Assert.NotNull(PendingSaveStore.TryClaim(pending));
+    }
+
+    [Fact]
+    public async Task StageAsync_AcceptsPjlWrappedPostScript()
+    {
+        using var dir = new TempDir();
+        var pjlPs = "\u001b%-12345X@PJL JOB\n@PJL ENTER LANGUAGE=POSTSCRIPT\n%!PS-Adobe-3.0\n%%EOF\n"u8.ToArray();
+        await using var ms = new MemoryStream(pjlPs);
+
+        var staged = await PdfStager.StageAsync(ms, dir.Path, maxBytes: 1024 * 1024, CancellationToken.None);
+
+        Assert.True(staged.IsPostScript);
+        Assert.EndsWith(".ps", staged.Path);
+    }
 }

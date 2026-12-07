@@ -61,11 +61,11 @@ public sealed class WindowsPdfOcrService
             if (workItems.Count == 0)
                 return false;
 
-            // 2. Render & recognize pages in parallel (bounded to 2..4 workers).
+            // 2. Render & recognize pages in parallel (bounded to 2..3 workers to keep native bitmap memory low).
             var results = new ConcurrentDictionary<int, List<OcrWordBox>>();
             var options = new ParallelOptions
             {
-                MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 4),
+                MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 2, 3),
                 CancellationToken = ct,
             };
 
@@ -77,40 +77,46 @@ public sealed class WindowsPdfOcrService
                 uint destW = (uint)Math.Clamp(item.Width * targetScale, 1, maxDim);
                 uint destH = (uint)Math.Clamp(item.Height * targetScale, 1, maxDim);
 
-                using var imgStream = new InMemoryRandomAccessStream();
-                await winPage.RenderToStreamAsync(imgStream, new PdfPageRenderOptions
+                SoftwareBitmap bitmap;
+                using (var imgStream = new InMemoryRandomAccessStream())
                 {
-                    DestinationWidth = destW,
-                    DestinationHeight = destH,
-                }).AsTask(token).ConfigureAwait(false);
-                imgStream.Seek(0);
-
-                var decoder = await BitmapDecoder.CreateAsync(imgStream).AsTask(token).ConfigureAwait(false);
-                using var bitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied)
-                    .AsTask(token).ConfigureAwait(false);
-
-                var ocr = await engine.RecognizeAsync(bitmap).AsTask(token).ConfigureAwait(false);
-                if (ocr.Lines.Count == 0) return;
-
-                double scaleX = item.Width / bitmap.PixelWidth;
-                double scaleY = item.Height / bitmap.PixelHeight;
-                var boxes = new List<OcrWordBox>();
-
-                foreach (var line in ocr.Lines)
-                {
-                    foreach (var word in line.Words)
+                    await winPage.RenderToStreamAsync(imgStream, new PdfPageRenderOptions
                     {
-                        if (string.IsNullOrWhiteSpace(word.Text)) continue;
-                        var r = word.BoundingRect;
-                        float pdfX = (float)(r.X * scaleX);
-                        float pdfY = (float)(item.Height - (r.Y + r.Height) * scaleY);
-                        float fontSize = Math.Max(4f, (float)(r.Height * scaleY * 0.85));
-                        boxes.Add(new OcrWordBox(word.Text, pdfX, pdfY, fontSize));
-                    }
+                        DestinationWidth = destW,
+                        DestinationHeight = destH,
+                    }).AsTask(token).ConfigureAwait(false);
+                    imgStream.Seek(0);
+
+                    var decoder = await BitmapDecoder.CreateAsync(imgStream).AsTask(token).ConfigureAwait(false);
+                    bitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied)
+                        .AsTask(token).ConfigureAwait(false);
                 }
 
-                if (boxes.Count > 0)
-                    results[item.PageNumber] = boxes;
+                using (bitmap)
+                {
+                    var ocr = await engine.RecognizeAsync(bitmap).AsTask(token).ConfigureAwait(false);
+                    if (ocr.Lines.Count == 0) return;
+
+                    double scaleX = item.Width / bitmap.PixelWidth;
+                    double scaleY = item.Height / bitmap.PixelHeight;
+                    var boxes = new List<OcrWordBox>();
+
+                    foreach (var line in ocr.Lines)
+                    {
+                        foreach (var word in line.Words)
+                        {
+                            if (string.IsNullOrWhiteSpace(word.Text)) continue;
+                            var r = word.BoundingRect;
+                            float pdfX = (float)(r.X * scaleX);
+                            float pdfY = (float)(item.Height - (r.Y + r.Height) * scaleY);
+                            float fontSize = Math.Max(4f, (float)(r.Height * scaleY * 0.85));
+                            boxes.Add(new OcrWordBox(word.Text, pdfX, pdfY, fontSize));
+                        }
+                    }
+
+                    if (boxes.Count > 0)
+                        results[item.PageNumber] = boxes;
+                }
             }).ConfigureAwait(false);
 
             if (results.IsEmpty)

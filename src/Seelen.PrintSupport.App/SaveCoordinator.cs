@@ -33,6 +33,7 @@ internal static class SaveCoordinator
         string? pdfaPath = null;
         string? metaPath = null;
         string? secPath = null;
+        string? oxpsInputPath = null;
         string? activeJobId = null;
         var sw = Stopwatch.StartNew();
         SeelenSettings? loadedSettings = null;
@@ -43,7 +44,6 @@ internal static class SaveCoordinator
             var jobInfo = PendingSaveStore.TakeJobInfo(pdf.Path);
             var jobId = jobInfo?.JobId ?? Guid.NewGuid().ToString("N");
             activeJobId = jobId;
-            var rawTitle = DocumentMetadata.CleanTitle(title);
             var effective = (settingsStore ?? new LocalSettingsStore()).LoadEffective();
             var settings = effective.Values;
             loadedSettings = settings;
@@ -52,6 +52,24 @@ internal static class SaveCoordinator
             var profileSet = resolvedProfileStore.Load();
             var profile = resolvedProfileStore.ResolveActive(effective, printerName: jobInfo?.PrinterName);
             activeProfileId = profile.Id;
+
+            if (await EnsurePdfAsync(pdf, jobId, progressPresenter, ct).ConfigureAwait(false) is not { } ensured)
+            {
+                await SyslogClient.EmitAuditAsync(
+                    new AuditEvent(
+                        "JOB_CANCELED", jobId, profile.Id, "Canceled", false, false, "None", null, sw.ElapsedMilliseconds,
+                        InputFormat: jobInfo?.InputFormat,
+                        InputSha256: jobInfo?.InputSha256,
+                        UserAccount: AuditEvent.CurrentUserAccount),
+                    settings.SyslogEnabled, settings.SyslogHost, settings.SyslogPort, settings.SyslogUseTls).ConfigureAwait(false);
+                return new SaveOutcome(false, null, null);
+            }
+            if (!string.Equals(ensured.Path, pdf.Path, StringComparison.OrdinalIgnoreCase))
+            {
+                oxpsInputPath = pdf.Path;
+                pdf = ensured;
+            }
+            var rawTitle = DocumentMetadata.CleanTitle(title);
 
             var initialCtx = new TemplateContext(rawTitle, rawTitle, Environment.UserName);
             var resolvedTitle = TemplateEngine.ResolveText(profile.Document.TitleTemplate, initialCtx);
@@ -63,15 +81,18 @@ internal static class SaveCoordinator
             bool runPdfA = profile.Pdf.PdfA;
             var pdfALevel = profile.Pdf.PdfALevel;
 
-            Task<PreflightResult?>? preflightTask = archiver is null
+            bool canChangeProfile = !effective.IsLocked(SettingKeys.DefaultProfileId)
+                                    && !(effective.IsLocked(SettingKeys.LockProfileSelection) && settings.LockProfileSelection);
+            bool mightNeedPreflight = archiver is null &&
+                ((runPdfA && !profile.EffectiveOcr.Enabled && profile.Pdf.ColorModel == PdfColorModel.Rgb)
+                 || (prompter is IDetailsPrompter && profile.Document.ApplyMetadata && !profile.Save.SkipDetailsWindow && canChangeProfile));
+
+            Task<PreflightResult?>? preflightTask = mightNeedPreflight
                 ? Task.Run(() => (PreflightResult?)PdfPreflight.Check(
                     pdf.Path,
                     PdfALevels.Part(pdfALevel),
                     PdfALevels.Conformance(pdfALevel) == "U"), ct)
                 : null;
-
-            bool canChangeProfile = !effective.IsLocked(SettingKeys.DefaultProfileId)
-                                    && !(effective.IsLocked(SettingKeys.LockProfileSelection) && settings.LockProfileSelection);
             bool canEditLanguage = !effective.IsLocked(SettingKeys.DocLanguage);
             string? finalSubject = profile.Document.Subject;
             string? finalLanguage = profile.Document.Language;
@@ -459,7 +480,59 @@ internal static class SaveCoordinator
             if (pdfaPath is not null) PdfStager.TryDelete(pdfaPath);
             if (metaPath is not null) PdfStager.TryDelete(metaPath);
             if (secPath is not null) PdfStager.TryDelete(secPath);
+            if (oxpsInputPath is not null) PdfStager.TryDelete(oxpsInputPath);
             if (delete) PdfStager.TryDelete(pdf.Path);
+        }
+    }
+
+    private static async Task<StagedPayload?> EnsurePdfAsync(
+        StagedPayload input,
+        string jobId,
+        IProgressPresenter? progressPresenter,
+        CancellationToken ct)
+    {
+        var head = new byte[5];
+        int read;
+        await using (var fs = new FileStream(input.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            read = await fs.ReadAtLeastAsync(head, 5, throwOnEndOfStream: false, ct).ConfigureAwait(false);
+
+        var sniffed = PdfStager.Sniff(head.AsSpan(0, read));
+        if (sniffed == PdfStager.Pdf)
+            return input;
+
+        var dir = Path.GetDirectoryName(input.Path) ?? Path.GetTempPath();
+        var pdfPath = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".pdf");
+        using var convertCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        progressPresenter?.ShowOrUpdate(
+            new JobProgress(jobId, ProgressStage.Converting, 1, 1, null, Final: false),
+            () => convertCts.Cancel());
+
+        try
+        {
+            var gsRoot = Path.Combine(AppContext.BaseDirectory, "gs");
+            bool ok;
+            if (sniffed == PdfStager.PostScript)
+            {
+                var gs = new GhostscriptPdfaConverter(gsRoot, dir, requireSignedBinary: true);
+                var res = await gs.ConvertPostScriptToPdfAsync(input.Path, pdfPath, convertCts.Token).ConfigureAwait(false);
+                ok = res.Applied;
+            }
+            else
+            {
+                var gxps = new GhostxpsConverter(gsRoot, dir, requireSignedBinary: true);
+                ok = await gxps.ConvertAsync(input.Path, pdfPath, convertCts.Token).ConfigureAwait(false);
+            }
+            if (!ok) throw new InvalidOperationException($"Could not convert the {sniffed} print job to PDF.");
+            return await PdfStager.SealPdfAsync(pdfPath, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (convertCts.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            PdfStager.TryDelete(pdfPath);
+            return null;
+        }
+        finally
+        {
+            progressPresenter?.Close(jobId);
         }
     }
 

@@ -57,14 +57,16 @@ public static class VirtualPrinterInstaller
         }
     }
 
-    // Diagnostic matrix: the OS only reports 0x80040004 for a bad parameter set, so each variant is tried and logged.
-    private sealed record Variant(string Name, bool Uri, string PdcPath, string? Extension, bool Formats);
+    // Diagnostic matrix: tries PostScript first (fast vector spooling like ButeoPDF), falling back to OpenXps.
+    private sealed record Variant(string Name, VirtualPrinterPreferredInputFormat Format, bool Uri, string PdcPath, string? Extension, bool Formats);
 
     private static readonly Variant[] Variants =
     [
-        new("default",     true, @"Config\SeelenPdc.xml", null,  true),
-        new("file-output", true, @"Config\SeelenPdc.xml", "pdf", true),
-        new("no-formats",  true, @"Config\SeelenPdc.xml", null,  false),
+        new("ps-default",  VirtualPrinterPreferredInputFormat.PostScript, true, @"Config\SeelenPdc.xml", null,  true),
+        new("ps-no-fmt",   VirtualPrinterPreferredInputFormat.PostScript, true, @"Config\SeelenPdc.xml", null,  false),
+        new("default",     VirtualPrinterPreferredInputFormat.OpenXps,    true, @"Config\SeelenPdc.xml", null,  true),
+        new("file-output", VirtualPrinterPreferredInputFormat.OpenXps,    true, @"Config\SeelenPdc.xml", "pdf", true),
+        new("no-formats",  VirtualPrinterPreferredInputFormat.OpenXps,    true, @"Config\SeelenPdc.xml", null,  false),
     ];
 
     private static VirtualPrinterInstallationParameters Build(Variant v, string printerName)
@@ -76,7 +78,7 @@ public static class VirtualPrinterInstaller
         {
             PrinterName = printerName,
             EntryPoint = EntryPoint,
-            PreferredInputFormat = VirtualPrinterPreferredInputFormat.OpenXps,
+            PreferredInputFormat = v.Format,
             PrintDeviceCapabilitiesPackageRelativeFilePath = v.PdcPath,
         };
         if (v.Uri) p.PrinterUri = uri;
@@ -87,12 +89,13 @@ public static class VirtualPrinterInstaller
 
     private static readonly SemaphoreSlim InstallGate = new(1, 1);
 
-    /// <summary>True only for the default "Seelen Print" queue or Windows "(copy n)" leftovers — never custom named printers.</summary>
+    /// <summary>True only for the default "Seelen Print" queue or Windows "(copy n)" / "(cópia n)" leftovers — never custom named printers.</summary>
     public static bool IsStaleDefaultQueueName(string name)
     {
         var trimmed = (name ?? "").Trim();
         return string.Equals(trimmed, PrinterName, StringComparison.OrdinalIgnoreCase)
-               || trimmed.StartsWith(PrinterName + " (copy", StringComparison.OrdinalIgnoreCase);
+               || trimmed.StartsWith(PrinterName + " (copy", StringComparison.OrdinalIgnoreCase)
+               || trimmed.StartsWith(PrinterName + " (cópia", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Removes every queue called "Seelen Print" (including "(copy n)" leftovers from older package versions).</summary>
@@ -106,6 +109,26 @@ public static class VirtualPrinterInstaller
         {
             try { Diag($"Removing '{n}': {await VirtualPrinterManager.RemoveVirtualPrinterAsync(n).AsTask(ct)}"); }
             catch (Exception ex) when (ex is not OperationCanceledException) { Diag($"Remove '{n}' threw {ex.Message}"); }
+        }
+    }
+
+    private const string FormatKey = "seelen.printerFormat";
+
+    public static async Task EnsurePostScriptUpgradedAsync(CancellationToken ct)
+    {
+        try
+        {
+            var values = Windows.Storage.ApplicationData.Current.LocalSettings.Values;
+            if (Equals(values[FormatKey], "PostScript")) return;
+            if (IsInstalled())
+            {
+                var r = await InstallAsync(ct);
+                if (r.Success) values[FormatKey] = "PostScript";
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Diag("EnsurePostScriptUpgradedAsync failed: " + ex.Message);
         }
     }
 

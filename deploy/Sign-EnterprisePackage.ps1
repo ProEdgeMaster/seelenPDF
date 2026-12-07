@@ -28,7 +28,9 @@ $signTargets = @(
     (Join-Path $outDir "Seelen.PrintSupport.Core.dll"),
     (Join-Path $outDir "Seelen.PrintSupport.BackgroundTasks.dll"),
     (Join-Path $outDir "gs\bin\gswin64c.exe"),
-    (Join-Path $outDir "gs\bin\gsdll64.dll")
+    (Join-Path $outDir "gs\bin\gsdll64.dll"),
+    (Join-Path $outDir "gs\bin\gxpswin64.exe"),
+    (Join-Path $outDir "gs\bin\gxpsdll64.dll")
 ) | Where-Object { Test-Path $_ }
 
 Write-Host "2. Authenticode-signing $($signTargets.Count) binaries for App Control for Business (WDAC)..."

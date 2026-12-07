@@ -32,12 +32,19 @@ public static class PdfPreflight
             if (CatalogProblem(catalog) is { } c) return PreflightResult.Fail(c);
 
             var seen = new HashSet<int>();
+            var cmykDetector = new CmykDetector();
+            var canvasProcessor = new PdfCanvasProcessor(NullListener.Instance);
+            canvasProcessor.RegisterContentOperator("k", cmykDetector);
+            canvasProcessor.RegisterContentOperator("K", cmykDetector);
+
             for (int i = 1; i <= doc.GetNumberOfPages(); i++)
             {
                 var page = doc.GetPage(i);
                 if (ResourceProblem(page.GetResources().GetPdfObject(), requireUnicode, seen) is { } r) return PreflightResult.Fail(r);
                 if (AnnotationProblem(page) is { } a) return PreflightResult.Fail(a);
-                if (ContentUsesCmyk(page)) return PreflightResult.Fail(NoCmyk);
+                cmykDetector.Reset();
+                canvasProcessor.ProcessPageContent(page);
+                if (cmykDetector.Seen) return PreflightResult.Fail(NoCmyk);
             }
             return PreflightResult.Ok;
         }
@@ -161,25 +168,18 @@ public static class PdfPreflight
         return false;
     }
 
-    private static bool ContentUsesCmyk(PdfPage page)
-    {
-        var found = new CmykDetector();
-        var processor = new PdfCanvasProcessor(new NullListener());
-        processor.RegisterContentOperator("k", found);
-        processor.RegisterContentOperator("K", found);
-        processor.ProcessPageContent(page);
-        return found.Seen;
-    }
-
     private sealed class CmykDetector : IContentOperator
     {
         public bool Seen { get; private set; }
+        public void Reset() => Seen = false;
         public void Invoke(PdfCanvasProcessor processor, PdfLiteral @operator, IList<PdfObject> operands) => Seen = true;
     }
 
     private sealed class NullListener : IEventListener
     {
+        public static readonly NullListener Instance = new();
+        private static readonly HashSet<EventType> EmptyEvents = [];
         public void EventOccurred(iText.Kernel.Pdf.Canvas.Parser.Data.IEventData data, EventType type) { }
-        public ICollection<EventType> GetSupportedEvents() => new HashSet<EventType>();
+        public ICollection<EventType> GetSupportedEvents() => EmptyEvents;
     }
 }

@@ -75,11 +75,16 @@ public static class PendingSaveStore
         catch (UnauthorizedAccessException) { return null; }
     }
 
-    /// <summary>Atomically takes the oldest pending PDF (rename), so concurrent UI instances never share a job.</summary>
+    /// <summary>Atomically takes the oldest pending PDF, OXPS, or PostScript job (rename), so concurrent UI instances never share a job.</summary>
     public static StagedPayload? TryClaim(string pendingDir)
     {
         if (!Directory.Exists(pendingDir)) return null;
-        foreach (var f in Directory.EnumerateFiles(pendingDir, "*.pdf").OrderBy(File.GetCreationTimeUtc))
+        var candidates = Directory.EnumerateFiles(pendingDir)
+            .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)
+                     || f.EndsWith(".oxps", StringComparison.OrdinalIgnoreCase)
+                     || f.EndsWith(".ps", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(File.GetCreationTimeUtc);
+        foreach (var f in candidates)
         {
             var claimed = f + ClaimedExt;
             try
@@ -91,5 +96,26 @@ public static class PendingSaveStore
             catch (UnauthorizedAccessException) { }
         }
         return null;
+    }
+
+    /// <summary>Removes orphaned pending/claimed/sidecar files older than <paramref name="maxAge"/>.</summary>
+    public static void PurgeStale(string pendingDir, TimeSpan maxAge)
+    {
+        try
+        {
+            if (!Directory.Exists(pendingDir)) return;
+            var cutoff = DateTime.UtcNow - maxAge;
+            foreach (var f in Directory.EnumerateFiles(pendingDir))
+            {
+                try
+                {
+                    if (File.GetLastWriteTimeUtc(f) < cutoff) File.Delete(f);
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 }

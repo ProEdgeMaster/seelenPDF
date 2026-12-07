@@ -35,7 +35,8 @@ public sealed class SeelenJobPipeline(
     string? pendingDir = null,
     IPdfArchiver? archiver = null,
     IPdfMetadataWriter? metadataWriter = null,
-    IProgress<JobProgress>? progress = null)
+    IProgress<JobProgress>? progress = null,
+    bool deferOxpsToUi = false)
 {
     private const string Op = nameof(SeelenJobPipeline);
     private readonly TimeSpan _budget = budget ?? TimeSpan.FromMinutes(5);
@@ -58,17 +59,18 @@ public sealed class SeelenJobPipeline(
             var routing = Resolve(job.Ticket, s);
             bool expectConvert = !string.Equals(job.ContentType, PdfStager.Pdf, StringComparison.OrdinalIgnoreCase);
             bool deferToUi = pendingDir is not null && job.IsUiLaunchEnabled && !routing.SilentExport;
+            bool deferOxps = deferToUi && deferOxpsToUi;
             bool willArchive = !deferToUi && routing.PdfA && archiver is not null;
             bool willMetadata = !deferToUi && s.ApplyMetadata && metadataWriter is not null;
-            stageCount = 1 + (expectConvert ? 1 : 0) + (willArchive ? 1 : 0) + (willMetadata ? 1 : 0);
+            stageCount = 1 + (expectConvert && !deferOxps ? 1 : 0) + (willArchive ? 1 : 0) + (willMetadata ? 1 : 0);
 
-            FileLog.Write($"pipeline: start job={job.JobId} type={job.ContentType} uiLaunch={job.IsUiLaunchEnabled} silent={routing.SilentExport} deferUi={deferToUi} stages={stageCount}");
+            FileLog.Write($"pipeline: start job={job.JobId} type={job.ContentType} uiLaunch={job.IsUiLaunchEnabled} silent={routing.SilentExport} deferUi={deferToUi} deferOxps={deferOxps} stages={stageCount}");
 
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(_budget);
 
-            // The UI cannot convert XPS, so the PDF is produced here first and the UI/Tray handles PDF/A, metadata, and saving.
-            var (pdf, wasPdf) = await StageAsPdfAsync(job, s, stageCount, (st, idx, cnt, frac) =>
+            // When deferOxps is true, OXPS->PDF runs in TrayHost (GhostXPS) outside AppContainer; otherwise here.
+            var (pdf, wasPdf) = await StageAsPdfAsync(job, s, stageCount, deferOxps, (st, idx, cnt, frac) =>
             {
                 lastStage = st;
                 stageIndex = idx;
@@ -261,9 +263,9 @@ public sealed class SeelenJobPipeline(
         return (pdf, "Document metadata not applied.");
     }
 
-    /// <summary>PDF passthrough is used as-is; OXPS goes through the system XpsToPdf converter.</summary>
+    /// <summary>PDF passthrough is used as-is; OXPS is either deferred to TrayHost (GhostXPS) or converted via XpsToPdf.</summary>
     private async Task<(StagedPayload Payload, bool WasPdf)> StageAsPdfAsync(
-        IWorkflowJobContext job, SeelenSettings s, int stageCount,
+        IWorkflowJobContext job, SeelenSettings s, int stageCount, bool deferOxps,
         Action<ProgressStage, int, int, double?> emit, CancellationToken ct)
     {
         FileLog.Write($"pipeline: stage job={job.JobId} Receiving (1/{stageCount})");
@@ -286,8 +288,13 @@ public sealed class SeelenJobPipeline(
 
         if (raw.IsPdf)
         {
-            try { return (await PdfStager.SealPdfAsync(raw.Path, ct).ConfigureAwait(false), true); }
+            try { return (await PdfStager.SealPdfAsync(raw.Path, raw.Sha256Hex, ct).ConfigureAwait(false), true); }
             catch { PdfStager.TryDelete(raw.Path); throw; }
+        }
+
+        if (deferOxps && raw.ContentType is PdfStager.Oxps or PdfStager.PostScript)
+        {
+            return (new StagedPayload(raw.Path, raw.Length, raw.Sha256Hex ?? ""), false);
         }
 
         FileLog.Write($"pipeline: stage job={job.JobId} Converting (2/{stageCount})");
@@ -296,21 +303,35 @@ public sealed class SeelenJobPipeline(
         var pdfPath = Path.Combine(stagingDir, Guid.NewGuid().ToString("N") + ".pdf");
         try
         {
-            await using (var xps = new FileStream(raw.Path, new FileStreamOptions
+            string? streamSha = null;
+            if (raw.IsPostScript)
             {
-                Mode = FileMode.Open, Access = FileAccess.Read, Share = FileShare.Read,
-                Options = FileOptions.Asynchronous | FileOptions.RandomAccess, BufferSize = 0,
-            }))
-            await using (var pdf = new FileStream(pdfPath, new FileStreamOptions
-            {
-                Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None,
-                Options = FileOptions.Asynchronous | FileOptions.SequentialScan, BufferSize = 0,
-            }))
-            {
-                await job.ConvertXpsToPdfAsync(xps, pdf, ct).ConfigureAwait(false);
-                await pdf.FlushAsync(ct).ConfigureAwait(false);
+                var gs = PdfArchiverFactory.CreateGhostscriptDefault(stagingDir)
+                    ?? throw new InvalidOperationException("Ghostscript is required to convert PostScript jobs.");
+                var res = await gs.ConvertPostScriptToPdfAsync(raw.Path, pdfPath, ct).ConfigureAwait(false);
+                if (!res.Applied) throw new InvalidOperationException(res.Detail ?? "PostScript conversion failed.");
             }
-            var sealedPdf = await PdfStager.SealPdfAsync(pdfPath, ct).ConfigureAwait(false);
+            else
+            {
+                await using (var xps = new FileStream(raw.Path, new FileStreamOptions
+                {
+                    Mode = FileMode.Open, Access = FileAccess.Read, Share = FileShare.Read,
+                    Options = FileOptions.Asynchronous | FileOptions.RandomAccess, BufferSize = 131072,
+                }))
+                await using (var pdf = new FileStream(pdfPath, new FileStreamOptions
+                {
+                    Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None,
+                    Options = FileOptions.Asynchronous | FileOptions.SequentialScan, BufferSize = 131072,
+                }))
+                using (var hashingPdf = new HashingWriteStream(pdf))
+                {
+                    await job.ConvertXpsToPdfAsync(xps, hashingPdf, ct).ConfigureAwait(false);
+                    await hashingPdf.FlushAsync(ct).ConfigureAwait(false);
+                    if (hashingPdf.CanTrustHash)
+                        streamSha = hashingPdf.GetHashHex().ToUpperInvariant();
+                }
+            }
+            var sealedPdf = await PdfStager.SealPdfAsync(pdfPath, streamSha, ct).ConfigureAwait(false);
             PdfStager.TryDelete(raw.Path);
             return (sealedPdf, false);
         }

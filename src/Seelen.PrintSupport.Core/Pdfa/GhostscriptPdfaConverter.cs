@@ -188,6 +188,33 @@ public sealed partial class GhostscriptPdfaConverter(string root, string workDir
         }
     }
 
+    public async Task<PdfArchiveResult> ConvertPostScriptToPdfAsync(string inputPs, string outputPdf, CancellationToken ct)
+    {
+        var guard = ValidatePreconditions();
+        if (guard is not null) return guard;
+
+        var job = Path.Combine(workDir, "gs-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(job);
+        try
+        {
+            var threads = Math.Clamp(Environment.ProcessorCount, 2, 8).ToString(CultureInfo.InvariantCulture);
+            var args = new[]
+            {
+                "-dBATCH", "-dNOPAUSE", "-dQUIET", "-dSAFER",
+                "-sDEVICE=pdfwrite", "-dPDFA=2", "-dPDFACompatibilityPolicy=1",
+                "-sColorConversionStrategy=RGB",
+                $"-dNumRenderingThreads={threads}", "-dBufferSpace=67108864",
+                "-dDetectDuplicateImages=true", "-dCompressFonts=true",
+                $"-sOutputFile={outputPdf}", inputPs,
+            };
+            return await RunGhostscriptAsync(job, outputPdf, args, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            try { Directory.Delete(job, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
     public async Task<PdfArchiveResult> ConvertColorAsync(string input, string output, Profiles.PdfColorModel colorModel, CancellationToken ct)
     {
         if (colorModel == Profiles.PdfColorModel.Rgb)

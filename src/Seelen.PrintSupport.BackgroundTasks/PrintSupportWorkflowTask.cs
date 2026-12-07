@@ -83,11 +83,16 @@ public sealed class PrintSupportWorkflowTask : IBackgroundTask
             FileLog.Configure(_settings.Load());
             FileLog.Write("VirtualPrinterDataAvailable");
             var ctx = new VirtualPrinterJobContext(args, SafePrinterName(sender));
+            var gsRoot = Path.Combine(Windows.ApplicationModel.Package.Current.InstalledPath, "gs");
+            var canDeferToUi = new Seelen.PrintSupport.Core.Pdfa.GhostxpsConverter(gsRoot, _stagingDir).IsAvailable
+                            || new Seelen.PrintSupport.Core.Pdfa.GhostscriptPdfaConverter(gsRoot, _stagingDir).IsAvailable;
             var pipeline = new SeelenJobPipeline(
                 _settings, _dispatcher, _stagingDir,
                 pendingDir: PendingSaveStore.DefaultDir,
                 archiver: _archiver,
-                metadataWriter: _metadataWriter);
+                metadataWriter: _metadataWriter,
+                progress: JobProgressIpc.CreateReporter(),
+                deferOxpsToUi: canDeferToUi);
             await pipeline.RunAsync(ctx, _shutdown.Token).ConfigureAwait(false);
         }
         catch (Exception ex)

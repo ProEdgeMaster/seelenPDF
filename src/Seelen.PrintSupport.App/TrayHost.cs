@@ -48,7 +48,9 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         _prompter = prompter;
 
         StartIpp(prompter);
+        PendingSaveStore.PurgeStale(PendingSaveStore.DefaultDir, TimeSpan.FromMinutes(15));
         _progressPresenter = new WindowProgressPresenter(ui);
+        _ = JobProgressIpc.ListenAsync(p => _progressPresenter?.ShowOrUpdate(p, () => { }), _cts.Token);
         _ = TrayLink.ServeAsync(async (title, pdf) =>
         {
             if (_progressPresenter is not null)
@@ -59,6 +61,7 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
             return outcome;
         }, _cts.Token);
         VirtualPrinterInstaller.Diag("Tray started");
+        _ = VirtualPrinterInstaller.EnsurePostScriptUpgradedAsync(_cts.Token);
         if (showSettings) OpenHub();
     }
 

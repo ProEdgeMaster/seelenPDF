@@ -10,14 +10,15 @@ public sealed record StagedPayload(string Path, long Length, string Sha256Hex)
     public FileStream OpenRead() => new(Path, new FileStreamOptions
     {
         Mode = FileMode.Open, Access = FileAccess.Read, Share = FileShare.Read,
-        Options = FileOptions.Asynchronous | FileOptions.SequentialScan, BufferSize = 0,
+        Options = FileOptions.Asynchronous | FileOptions.SequentialScan, BufferSize = 131072,
     });
 }
 
 /// <summary>Raw spooled input (PDF passthrough or OXPS) as received from the platform.</summary>
-public sealed record StagedInput(string Path, long Length, string ContentType)
+public sealed record StagedInput(string Path, long Length, string ContentType, string? Sha256Hex = null)
 {
     public bool IsPdf => ContentType == PdfStager.Pdf;
+    public bool IsPostScript => ContentType == PdfStager.PostScript;
 }
 
 /// <summary>Thrown when the delivered payload is neither PDF nor OXPS. <see cref="Detected"/> is the sniffed format.</summary>
@@ -31,15 +32,22 @@ public static class PdfStager
 {
     public const string Pdf = "application/pdf";
     public const string Oxps = "application/oxps";
+    public const string PostScript = "application/postscript";
     private const int SniffLength = 5;
+    private const int MaxSniffWindow = 512;
 
-    /// <summary>Identifies the payload from its first bytes.</summary>
+    /// <summary>Identifies the payload from its first bytes (including PJL-wrapped or Ctrl-D prefixed PostScript).</summary>
     public static string Sniff(ReadOnlySpan<byte> head)
     {
         if (head.StartsWith("%PDF-"u8)) return Pdf;
         if (head.StartsWith("PK\u0003\u0004"u8)) return Oxps;
-        if (head.StartsWith("%!PS"u8)) return "application/postscript";
-        if (head.Length > 0 && head[0] == 0x1B) return "application/vnd.hp-pjl";
+        if (head.StartsWith("%!PS"u8) || head.StartsWith("\u0004%!PS"u8)) return PostScript;
+        if (head.Length > 0 && head[0] == 0x1B)
+        {
+            if (head.IndexOf("%!PS"u8) >= 0 || head.IndexOf("LANGUAGE=POSTSCRIPT"u8) >= 0 || head.IndexOf("LANGUAGE = POSTSCRIPT"u8) >= 0)
+                return PostScript;
+            return "application/vnd.hp-pjl";
+        }
         return "unknown";
     }
 
@@ -64,17 +72,18 @@ public static class PdfStager
         }
         progress?.Report(knownLength.HasValue ? 0.0 : null);
 
-        var reader = PipeReader.Create(input, new StreamPipeReaderOptions(bufferSize: 64 * 1024, leaveOpen: true));
+        var reader = PipeReader.Create(input, new StreamPipeReaderOptions(bufferSize: 131072, leaveOpen: true));
         long total = 0;
         double lastReported = -1.0;
         string? contentType = null;
-        var head = new byte[SniffLength];
+        var head = new byte[MaxSniffWindow];
+        using var incrementalHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         try
         {
             await using (var file = new FileStream(partPath, new FileStreamOptions
             {
                 Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None,
-                Options = FileOptions.Asynchronous | FileOptions.SequentialScan, BufferSize = 0,
+                Options = FileOptions.Asynchronous | FileOptions.SequentialScan, BufferSize = 131072,
             }))
             {
                 while (true)
@@ -84,21 +93,34 @@ public static class PdfStager
 
                     if (contentType is null)
                     {
-                        if (buffer.Length < SniffLength && !result.IsCompleted)
+                        if (buffer.Length < MaxSniffWindow && !result.IsCompleted)
                         {
-                            reader.AdvanceTo(buffer.Start, buffer.End); // need more bytes, consume none
-                            continue;
+                            // If already clearly PDF, OXPS, or PostScript without PJL, proceed immediately; otherwise wait up to 512 bytes for PJL->PS.
+                            int quickLen = (int)Math.Min(buffer.Length, SniffLength);
+                            if (quickLen < SniffLength)
+                            {
+                                reader.AdvanceTo(buffer.Start, buffer.End);
+                                continue;
+                            }
+                            buffer.Slice(0, quickLen).CopyTo(head);
+                            var quick = Sniff(head.AsSpan(0, quickLen));
+                            if (quick is not (Pdf or Oxps or PostScript))
+                            {
+                                reader.AdvanceTo(buffer.Start, buffer.End);
+                                continue;
+                            }
                         }
-                        int n = (int)Math.Min(buffer.Length, SniffLength);
+                        int n = (int)Math.Min(buffer.Length, MaxSniffWindow);
                         buffer.Slice(0, n).CopyTo(head);
                         var sniffed = Sniff(head.AsSpan(0, n));
-                        if (sniffed is not (Pdf or Oxps)) throw new UnsupportedPayloadException(n == 0 ? "empty" : sniffed);
+                        if (sniffed is not (Pdf or Oxps or PostScript)) throw new UnsupportedPayloadException(n == 0 ? "empty" : sniffed);
                         contentType = sniffed;
                     }
 
                     foreach (var segment in buffer)
                     {
                         await file.WriteAsync(segment, ct).ConfigureAwait(false);
+                        incrementalHash.AppendData(segment.Span);
                         total += segment.Length;
                     }
                     if (total > maxBytes)
@@ -121,9 +143,16 @@ public static class PdfStager
                 await file.FlushAsync(ct).ConfigureAwait(false);
                 if (knownLength is > 0 && lastReported < 1.0) progress?.Report(1.0);
             }
-            var finalPath = Path.Combine(stagingDir, id + (contentType == Pdf ? ".pdf" : ".oxps"));
+            var ext = contentType switch
+            {
+                Pdf => ".pdf",
+                PostScript => ".ps",
+                _ => ".oxps",
+            };
+            var finalPath = Path.Combine(stagingDir, id + ext);
             File.Move(partPath, finalPath, overwrite: false);
-            return new StagedInput(finalPath, total, contentType);
+            var shaHex = contentType == Pdf ? Convert.ToHexString(incrementalHash.GetCurrentHash()) : null;
+            return new StagedInput(finalPath, total, contentType, shaHex);
         }
         catch
         {
@@ -136,18 +165,24 @@ public static class PdfStager
         }
     }
 
-    /// <summary>Checks the %PDF- header of a produced file and computes its SHA-256.</summary>
-    public static async Task<StagedPayload> SealPdfAsync(string path, CancellationToken ct)
+    /// <summary>Checks the %PDF- header of a produced file and computes its SHA-256 (or reuses a streaming hash).</summary>
+    public static Task<StagedPayload> SealPdfAsync(string path, CancellationToken ct)
+        => SealPdfAsync(path, precomputedSha256: null, ct);
+
+    public static async Task<StagedPayload> SealPdfAsync(string path, string? precomputedSha256, CancellationToken ct)
     {
         await using var fs = new FileStream(path, new FileStreamOptions
         {
             Mode = FileMode.Open, Access = FileAccess.Read, Share = FileShare.Read,
-            Options = FileOptions.Asynchronous | FileOptions.SequentialScan, BufferSize = 0,
+            Options = FileOptions.Asynchronous | FileOptions.SequentialScan, BufferSize = 131072,
         });
         var head = new byte[SniffLength];
         int read = await fs.ReadAtLeastAsync(head, SniffLength, throwOnEndOfStream: false, ct).ConfigureAwait(false);
         var sniffed = Sniff(head.AsSpan(0, read));
         if (sniffed != Pdf) throw new UnsupportedPayloadException(read == 0 ? "empty" : sniffed);
+
+        if (!string.IsNullOrEmpty(precomputedSha256))
+            return new StagedPayload(path, fs.Length, precomputedSha256);
 
         fs.Position = 0;
         var hash = await SHA256.HashDataAsync(fs, ct).ConfigureAwait(false);
