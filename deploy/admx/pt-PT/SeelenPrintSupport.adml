@@ -46,6 +46,8 @@
       <string id="LogLevel_Audit">Apenas Auditoria</string>
       <string id="Pol_Syslog">Envio de auditoria Syslog RFC 5424 (SIEM / Log360)</string>
       <string id="Pol_Syslog_Help">Envia eventos de auditoria RFC 5424 sem dados pessoais sobre TCP/TLS (porta 6514 recomendada) para o SIEM (ex.: ManageEngine Log360).</string>
+      <string id="Pol_DisableLocalIppServer">Desativar servidor IPP local (RDS / Citrix multi-sessão)</string>
+      <string id="Pol_DisableLocalIppServer_Help">Desativa o servidor IPP local em 127.0.0.1 para usar apenas a fila virtual nativa do Windows Print Support isolada por sessão. Recomendado em servidores multi-utilizador RDS/Citrix para evitar conflitos de porta TCP e exposição entre sessões.</string>
     </stringTable>
     <presentationTable>
       <presentation id="Pres_PdfALevel">
