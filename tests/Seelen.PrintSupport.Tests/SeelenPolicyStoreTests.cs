@@ -73,4 +73,18 @@ public sealed class SeelenPolicyStoreTests
         Assert.Equal(PdfALevel.PdfA2u, effective.Values.PdfALevel);
         Assert.Equal(1024, effective.Values.MaxPayloadBytes);
     }
+
+    [Fact]
+    public void Resolve_DisableLocalIppServer_EnforcedByMachinePolicy()
+    {
+        var reader = new FakePolicyReader();
+        reader.Values[(SettingSource.MachinePolicy, SettingKeys.DisableLocalIppServer)] = 1;
+
+        var user = new SeelenSettings(DisableLocalIppServer: false);
+        var effective = SeelenPolicyStore.Resolve(user, reader: reader);
+
+        Assert.True(effective.Values.DisableLocalIppServer);
+        Assert.True(effective.IsLocked(SettingKeys.DisableLocalIppServer));
+        Assert.Equal(SettingSource.MachinePolicy, effective.Sources[SettingKeys.DisableLocalIppServer]);
+    }
 }

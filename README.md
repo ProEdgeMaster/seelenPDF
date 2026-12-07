@@ -1,5 +1,9 @@
 # Seelen Print Support
 
+[![Build & Test](https://github.com/ProEdgeMaster/seelenPDF/actions/workflows/build.yml/badge.svg)](https://github.com/ProEdgeMaster/seelenPDF/actions/workflows/build.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
+[![Platform: Windows 11 24H2+](https://img.shields.io/badge/Windows%2011-24H2%2B%20(Build%2026100%2B)-0078D4?logo=windows)](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/)
+
 **Seelen Print Support** is a modern virtual PDF printer and **Print Support App (PSA)** for Windows, built with WinUI 3 (.NET 10) and packaged as MSIX.
 
 It captures print jobs from any Windows application and produces clean, compliant PDF or **PDF/A** documents—with optional OCR, metadata editing, watermarks, security permissions, and enterprise policy enforcement.
@@ -99,7 +103,8 @@ Or using a certificate already installed in your Windows certificate store:
 
 ## Third-Party Notice
 
-PDF/A conversion and PostScript/XPS rendering rely on **Ghostscript 10.08.0** (external process, licensed under **AGPL-3.0**). Binaries are not committed to this repository; follow [`third_party/ghostscript/README.md`](third_party/ghostscript/README.md) to fetch and verify them locally.
+- **Ghostscript 10.08.0 (AGPL-3.0):** Used as an external process for PostScript/XPS rendering and PDF/A conversion. Binaries are not committed to this repository; follow [`third_party/ghostscript/README.md`](third_party/ghostscript/README.md) to fetch and verify them locally.
+- **iText 9 (AGPL-3.0):** Used via NuGet (`itext` and `itext.bouncy-castle-adapter`) for PDF metadata, compression, security/encryption, watermarks, and preflight inspection.
 
 ---
 

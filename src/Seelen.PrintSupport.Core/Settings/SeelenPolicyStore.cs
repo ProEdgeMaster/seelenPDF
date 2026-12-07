@@ -99,7 +99,8 @@ public static class SeelenPolicyStore
             SyslogEnabled: ResolveBoolOrValue(SettingKeys.SyslogEnabled, userSettings.SyslogEnabled, ParseBool),
             SyslogHost: ResolveBoolOrValue(SettingKeys.SyslogHost, userSettings.SyslogHost, v => ParseCleanString(v, 255)),
             SyslogPort: ResolveBoolOrValue(SettingKeys.SyslogPort, userSettings.SyslogPort, ParsePort),
-            SyslogUseTls: ResolveBoolOrValue(SettingKeys.SyslogUseTls, userSettings.SyslogUseTls, ParseBool));
+            SyslogUseTls: ResolveBoolOrValue(SettingKeys.SyslogUseTls, userSettings.SyslogUseTls, ParseBool),
+            DisableLocalIppServer: ResolveBoolOrValue(SettingKeys.DisableLocalIppServer, userSettings.DisableLocalIppServer, ParseBool));
 
         return new EffectiveSettings(effective, sources);
     }
