@@ -2,37 +2,50 @@
 
 **Last updated:** 2026-12-07
 
-**Seelen Print Support** is designed to process documents locally on your Windows device without collecting or transmitting personal data to third parties.
+## In Short
+
+- **Your documents never leave your computer.** Everything—printing, PDF/A conversion, text recognition (OCR), watermarks, and security—runs locally on your Windows device.
+- **No tracking or ads.** Seelen Print Support has no analytics, no advertising, and no telemetry.
+- **You stay in control.** Settings and temporary files stay on your device, and nothing is sent over the network unless an administrator explicitly turns on enterprise audit logging.
 
 ---
 
-## 1. Data We Do Not Collect
-- **No cloud processing:** All print capture, PostScript/XPS conversion, PDF/A generation, OCR (via Windows local OCR APIs), watermarks, and PDF security operations run **100% locally** on your machine.
-- **No telemetry or tracking:** The application does not include advertising SDKs, analytics, or usage telemetry.
+## 1. What Happens to Your Documents
+
+When you print to **Seelen Print**:
+1. Windows passes the print job locally to Seelen Print Support on your own computer.
+2. Any conversion (PDF, PDF/A, color profile, OCR, watermark, or password/permissions) is performed offline on your device.
+3. Temporary working files are automatically deleted as soon as your PDF is saved (and stale temporary files are cleaned up automatically).
+
+We do not have access to your documents, their titles, or their contents.
 
 ---
 
-## 2. Data Stored Locally on Your Device
-To provide virtual printing and save your preferences, the application stores the following data **only on your device** (inside your Windows user profile / app data folder):
-- **Application preferences & output profiles:** Theme, language, save behavior, PDF/A, OCR, and printer-to-profile mappings (`ApplicationData.Current.LocalSettings` / `LocalFolder`).
-- **Temporary print spool files:** Created during job processing and automatically deleted once the PDF is saved (with automatic stale-file cleanup).
-- **Local diagnostics logs (`diagnostics.log`):** Stored locally in the app's `LocalFolder` with configurable size/rotation limits.
+## 2. Information Stored on Your Device
 
-In managed enterprise environments, administrators may also configure settings via Windows Group Policy (`HKLM\SOFTWARE\Policies\Seelen\PrintSupport` or `HKCU\SOFTWARE\Policies\Seelen\PrintSupport`).
+To remember your preferences, the application stores only what you configure locally in your Windows user profile:
+- **Your settings and profiles** (such as language, theme, default save behavior, and output profiles).
+- **Diagnostic logs** (technical error/status logs saved locally in your app data folder to help troubleshoot issues, with automatic size rotation).
 
----
-
-## 3. Optional Network Features (Disabled by Default)
-- **Local IPP Loopback Listener:** The application listens only on `localhost` / `127.0.0.1` to receive local print jobs from Windows. It does not accept external network connections.
-- **Optional SIEM Syslog Forwarding (Opt-in):** If you or your organization's administrator explicitly enable Syslog audit logging (RFC 5424) in Application Options or via Group Policy, audit events are sent **only** to the Syslog server address and port configured by you or your organization.
+If your computer is managed by an organization (such as a company or school), your IT administrator may apply standard Windows Group Policy settings for the app.
 
 ---
 
-## 4. Third-Party Components
-- **Ghostscript / GhostXPS (AGPL-3.0):** Executed locally as a separate offline process for document conversion; it makes no network calls.
+## 3. Network Access
+
+By default, Seelen Print Support **does not send any data to the internet or external servers**:
+- **Local printing:** The app only listens on your own computer's private loopback address so Windows can deliver local print jobs to it. It does not accept connections from other computers.
+- **Optional enterprise audit logging (off by default):** If you or your IT administrator explicitly enable Syslog audit forwarding in Application Options (or via Group Policy), job audit records are sent **only** to the audit server address configured by your organization.
 
 ---
 
-## 5. Contact
-If you have questions about this Privacy Policy or how data is handled, please open an issue on the project repository:
+## 4. Third-Party Tools
+
+Seelen Print Support uses **Ghostscript / GhostXPS** (open-source, AGPL-3.0) locally on your device to convert documents. It runs offline and does not collect or transmit data.
+
+---
+
+## 5. Questions or Concerns
+
+If you have any questions about this Privacy Policy or how your data is handled, please open an issue on GitHub:
 - https://github.com/ProEdgeMaster/SeelenPDF/issues
