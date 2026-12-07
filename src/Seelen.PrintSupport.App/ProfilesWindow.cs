@@ -15,6 +15,7 @@ internal sealed partial class ProfilesWindow : Window
 {
     private readonly ProfilesPage _page;
     private bool _allowClose;
+    private bool _confirming;
 
     public ProfilesWindow(Action? onClosed = null)
     {
@@ -44,10 +45,19 @@ internal sealed partial class ProfilesWindow : Window
 
     private async Task ConfirmThenCloseAsync()
     {
-        if (await _page.ConfirmDiscardAsync())
+        if (_confirming) return;
+        _confirming = true;
+        try
         {
-            _allowClose = true;
-            Close();
+            if (await _page.ConfirmDiscardAsync())
+            {
+                _allowClose = true;
+                Close();
+            }
+        }
+        finally
+        {
+            _confirming = false;
         }
     }
 
