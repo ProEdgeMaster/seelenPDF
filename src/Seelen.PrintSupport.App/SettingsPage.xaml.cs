@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Seelen.PrintSupport.Core.Diagnostics;
 
 namespace Seelen.PrintSupport.App;
 
@@ -17,7 +18,19 @@ public sealed partial class SettingsPage : Page
         ViewModel = viewModel;
         ViewModel.ConfirmDiscard = ConfirmDiscardAsync;
         InitializeComponent();
-        Loaded += async (_, _) => await ViewModel.LoadAsync();
+        Loaded += OnLoaded;
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await ViewModel.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            FileLog.Error("SettingsPage Load failed: " + ex);
+        }
     }
 
     private ProfilesWindow? _profilesWindow;

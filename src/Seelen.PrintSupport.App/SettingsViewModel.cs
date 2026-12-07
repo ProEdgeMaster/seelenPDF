@@ -168,7 +168,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         {
             foreach (var key in PrintLayoutOptions.SidesKeys) SidesChoices.Add(new Choice(key, SidesLabel(key)));
             var want = layout?.Sides ?? saved.Sides;
-            SelectedSides = SidesChoices.First(c => c.Key == want);
+            SelectedSides = SidesChoices.FirstOrDefault(c => c.Key == want) ?? SidesChoices[0];
             _initialSides = SelectedSides.Key;
             _declaredSides = true;
         }
@@ -177,7 +177,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             foreach (var dpi in PrintLayoutOptions.ResolutionsDpi)
                 QualityChoices.Add(new Choice(dpi.ToString(System.Globalization.CultureInfo.InvariantCulture), ResolutionLabel(dpi)));
             var want = (layout?.ResolutionDpi ?? saved.ResolutionDpi).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            SelectedQuality = QualityChoices.First(c => c.Key == want);
+            SelectedQuality = QualityChoices.FirstOrDefault(c => c.Key == want)
+                ?? QualityChoices.FirstOrDefault(c => c.Key == "300")
+                ?? QualityChoices[0];
             _initialQuality = SelectedQuality.Key;
             _declaredQuality = true;
         }
