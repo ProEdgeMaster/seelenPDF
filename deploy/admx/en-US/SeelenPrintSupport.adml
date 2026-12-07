@@ -46,6 +46,8 @@
       <string id="LogLevel_Audit">Audit only</string>
       <string id="Pol_Syslog">Syslog RFC 5424 audit forwarding (SIEM / Log360)</string>
       <string id="Pol_Syslog_Help">Forwards PII-free RFC 5424 audit events over TCP/TLS (port 6514 recommended) to an enterprise SIEM such as ManageEngine Log360.</string>
+      <string id="Pol_DisableLocalIppServer">Disable local IPP loopback listener (RDS / Citrix multi-session)</string>
+      <string id="Pol_DisableLocalIppServer_Help">Disables the local 127.0.0.1 IPP listener so only the native per-session Windows Print Support Virtual Printer workflow is used. Recommended on multi-user RDS/Citrix servers to prevent TCP port conflicts and cross-session exposure.</string>
     </stringTable>
     <presentationTable>
       <presentation id="Pres_PdfALevel">
