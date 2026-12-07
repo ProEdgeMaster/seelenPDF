@@ -32,6 +32,7 @@ public static class SettingKeys
     public const string SyslogHost = "SyslogHost";
     public const string SyslogPort = "SyslogPort";
     public const string SyslogUseTls = "SyslogUseTls";
+    public const string DisableLocalIppServer = "DisableLocalIppServer";
 }
 
 public sealed record EffectiveSettings(
