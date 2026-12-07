@@ -29,6 +29,7 @@ internal static class SaveCoordinator
     {
         bool delete = true;
         string? convertedPath = null;
+        string? a4Path = null;
         string? ocrPath = null;
         string? colorPath = null;
         string? pdfaPath = null;
@@ -166,17 +167,19 @@ internal static class SaveCoordinator
             if (dest is null) return new SaveOutcome(false, null, null);
             await using var destStreamGuard = dest.Stream;
 
+            bool runNormalizeA4 = profile.Pdf.NormalizeToA4;
             bool runOcr = profile.EffectiveOcr.Enabled;
             bool singlePassPsPdfA = inputFormat == PdfStager.PostScript
-                && runPdfA && !runOcr
+                && runPdfA && !runOcr && !runNormalizeA4
                 && PdfALevels.Conformance(pdfALevel) == "B"
                 && archiver is null;
-            bool singlePassPsColor = inputFormat == PdfStager.PostScript && !runPdfA && !runOcr;
+            bool singlePassPsColor = inputFormat == PdfStager.PostScript && !runPdfA && !runOcr && !runNormalizeA4;
             bool runColorConvert = !runPdfA && !singlePassPsColor && profile.Pdf.ColorModel != PdfColorModel.Rgb;
             bool runMetadata = profile.Document.ApplyMetadata && metadata is not null && !metadata.IsEmpty;
             // ISO 19005: PDF/A forbids encryption.
             bool runSecurity = !runPdfA && profile.EffectiveSecurity.Encrypt;
             int stageCount = (needsInputConvert && !singlePassPsPdfA ? 1 : 0)
+                           + (runNormalizeA4 ? 1 : 0)
                            + (runOcr ? 1 : 0)
                            + (runColorConvert ? 1 : 0)
                            + (runPdfA ? 1 : 0)
@@ -231,6 +234,8 @@ internal static class SaveCoordinator
                 bool pdfAApplied = false;
                 bool ocrApplied = false;
                 string archiveEngine = "None";
+                string? pdfaNotice = null;
+                string? ocrNotice = null;
                 using var hashingDest = new HashingWriteStream(dest.Stream);
                 bool canDirectStream = hashingDest.CanSeek;
                 var workDir = Path.GetDirectoryName(pdf.Path) ?? Path.GetTempPath();
@@ -288,6 +293,27 @@ internal static class SaveCoordinator
                     currentPath = convertedPath;
                 }
 
+                if (runNormalizeA4)
+                {
+                    stageIndex++;
+                    FileLog.Write($"save-pipeline: stage job={jobId} NormalizeA4 ({stageIndex}/{stageCount})");
+                    Report(ProgressStage.Converting, stageIndex);
+
+                    var gs = PdfArchiverFactory.CreateGhostscriptDefault(Path.GetDirectoryName(pdf.Path)!);
+                    if (gs is not null)
+                    {
+                        a4Path = pdf.Path + ".a4";
+                        var nr = await gs.NormalizeToA4Async(currentPath, a4Path, jobCts.Token).ConfigureAwait(false);
+                        if (nr.Applied)
+                            currentPath = a4Path;
+                        else
+                        {
+                            PdfStager.TryDelete(a4Path);
+                            a4Path = null;
+                        }
+                    }
+                }
+
                 if (runOcr)
                 {
                     stageIndex++;
@@ -298,8 +324,22 @@ internal static class SaveCoordinator
                     var ocrLang = !string.IsNullOrWhiteSpace(profile.EffectiveOcr.Language)
                         ? profile.EffectiveOcr.Language
                         : DocumentMetadata.ResolveLanguage(finalLanguage ?? "");
-                    if (await new WindowsPdfOcrService().ApplyOcrAsync(
-                        currentPath, ocrPath, ocrLang, profile.EffectiveOcr.SkipPagesWithText, jobCts.Token).ConfigureAwait(false))
+                    var ocrResult = await new WindowsPdfOcrService().ApplyOcrDetailedAsync(
+                        currentPath,
+                        ocrPath,
+                        ocrLang,
+                        profile.EffectiveOcr.SkipPagesWithText,
+                        profile.EffectiveOcr.AccurateTextAlignment,
+                        jobCts.Token).ConfigureAwait(false);
+                    if (ocrResult.LanguageFallbackWarning is not null)
+                    {
+                        ocrNotice = FormatPdfaNotice(
+                            "ToastOcrLanguageFallbackNotice",
+                            "Idioma OCR '{0}' não instalado; usado '{1}'.",
+                            ocrLang,
+                            ocrResult.EffectiveLanguage ?? "");
+                    }
+                    if (ocrResult.Applied)
                     {
                         currentPath = ocrPath;
                         ocrApplied = true;
@@ -354,6 +394,38 @@ internal static class SaveCoordinator
                             profile.Pdf.ColorModel).ConfigureAwait(false);
 
                         FileLog.Write($"save-pipeline: pdfa applied={r.Applied} mergedMeta={metaDone}");
+                        if (!r.Applied && PdfALevels.Conformance(pdfALevel) == "U")
+                        {
+                            if (canDirectStream && hashingDest.Position > 0)
+                            {
+                                hashingDest.Position = 0;
+                                hashingDest.SetLength(0);
+                            }
+                            PdfStager.TryDelete(pdfaPath);
+                            var requestedLevel = pdfALevel;
+                            var fallbackLevel = pdfALevel == PdfALevel.PdfA3u ? PdfALevel.PdfA3b : PdfALevel.PdfA2b;
+                            FileLog.Write($"save-pipeline: {PdfALevels.Label(requestedLevel)} failed; falling back to {PdfALevels.Label(fallbackLevel)}");
+                            (r, metaDone) = await hybrid.ArchiveWithMetadataAsync(
+                                currentPath,
+                                pdfaPath,
+                                canDirectStream && !runSecurity ? hashingDest : null,
+                                fallbackLevel,
+                                runMetadata ? metadata : null,
+                                preflight: null,
+                                jobCts.Token,
+                                profile.Pdf.ColorModel).ConfigureAwait(false);
+                            FileLog.Write($"save-pipeline: pdfa fallback={PdfALevels.Label(fallbackLevel)} applied={r.Applied} mergedMeta={metaDone}");
+                            if (r.Applied)
+                            {
+                                pdfALevel = fallbackLevel;
+                                pdfaNotice = FormatPdfaNotice(
+                                    "ToastPdfaFallbackNotice",
+                                    "Saved as {1} ({0} requires Unicode mapping in all text).",
+                                    PdfALevels.Label(requestedLevel),
+                                    PdfALevels.Label(fallbackLevel));
+                            }
+                        }
+
                         if (r.Applied)
                         {
                             pdfAApplied = true;
@@ -379,6 +451,10 @@ internal static class SaveCoordinator
                             }
                             PdfStager.TryDelete(pdfaPath);
                             pdfaPath = null;
+                            pdfaNotice ??= FormatPdfaNotice(
+                                "ToastPdfaSkippedNotice",
+                                "Saved as standard PDF (could not convert to {0}).",
+                                PdfALevels.Label(pdfALevel));
                         }
                     }
                     else if (resolvedArchiver is not null)
@@ -386,6 +462,24 @@ internal static class SaveCoordinator
                         pdfaPath = pdf.Path + ".pdfa";
                         var r = await resolvedArchiver.ArchiveAsync(currentPath, pdfaPath, pdfALevel, jobCts.Token).ConfigureAwait(false);
                         FileLog.Write($"save-pipeline: pdfa applied={r.Applied}");
+                        if (!r.Applied && PdfALevels.Conformance(pdfALevel) == "U")
+                        {
+                            PdfStager.TryDelete(pdfaPath);
+                            var requestedLevel = pdfALevel;
+                            var fallbackLevel = pdfALevel == PdfALevel.PdfA3u ? PdfALevel.PdfA3b : PdfALevel.PdfA2b;
+                            FileLog.Write($"save-pipeline: {PdfALevels.Label(requestedLevel)} failed; falling back to {PdfALevels.Label(fallbackLevel)}");
+                            r = await resolvedArchiver.ArchiveAsync(currentPath, pdfaPath, fallbackLevel, jobCts.Token).ConfigureAwait(false);
+                            FileLog.Write($"save-pipeline: pdfa fallback={PdfALevels.Label(fallbackLevel)} applied={r.Applied}");
+                            if (r.Applied)
+                            {
+                                pdfALevel = fallbackLevel;
+                                pdfaNotice = FormatPdfaNotice(
+                                    "ToastPdfaFallbackNotice",
+                                    "Saved as {1} ({0} requires Unicode mapping in all text).",
+                                    PdfALevels.Label(requestedLevel),
+                                    PdfALevels.Label(fallbackLevel));
+                            }
+                        }
                         if (r.Applied)
                         {
                             pdfAApplied = true;
@@ -396,6 +490,10 @@ internal static class SaveCoordinator
                         {
                             PdfStager.TryDelete(pdfaPath);
                             pdfaPath = null;
+                            pdfaNotice ??= FormatPdfaNotice(
+                                "ToastPdfaSkippedNotice",
+                                "Saved as standard PDF (could not convert to {0}).",
+                                PdfALevels.Label(pdfALevel));
                         }
                     }
                 }
@@ -501,7 +599,14 @@ internal static class SaveCoordinator
                         OaisSidecarEmitted: sidecarDone,
                         UserAccount: AuditEvent.CurrentUserAccount),
                     settings.SyslogEnabled, settings.SyslogHost, settings.SyslogPort, settings.SyslogUseTls).ConfigureAwait(false);
-                return new SaveOutcome(true, dest.Location, null);
+                var notice = (ocrNotice, pdfaNotice) switch
+                {
+                    (not null, not null) => $"{ocrNotice} {pdfaNotice}",
+                    (not null, null) => ocrNotice,
+                    (null, not null) => pdfaNotice,
+                    _ => null,
+                };
+                return new SaveOutcome(true, dest.Location, null, notice);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
@@ -548,6 +653,7 @@ internal static class SaveCoordinator
             preflightCts?.Dispose();
             if (activeJobId is not null) progressPresenter?.Close(activeJobId);
             if (convertedPath is not null) PdfStager.TryDelete(convertedPath);
+            if (a4Path is not null) PdfStager.TryDelete(a4Path);
             if (ocrPath is not null) PdfStager.TryDelete(ocrPath);
             if (colorPath is not null) PdfStager.TryDelete(colorPath);
             if (pdfaPath is not null) PdfStager.TryDelete(pdfaPath);
@@ -555,6 +661,12 @@ internal static class SaveCoordinator
             if (secPath is not null) PdfStager.TryDelete(secPath);
             if (delete) PdfStager.TryDelete(pdf.Path);
         }
+    }
+
+    private static string FormatPdfaNotice(string key, string fallbackFmt, params object[] args)
+    {
+        var val = Res.Get(key, args);
+        return val == key ? string.Format(System.Globalization.CultureInfo.InvariantCulture, fallbackFmt, args) : val;
     }
 
     private static async Task<string> SniffInputAsync(string path, CancellationToken ct)

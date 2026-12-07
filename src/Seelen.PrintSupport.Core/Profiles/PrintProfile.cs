@@ -42,12 +42,15 @@ public sealed record SaveProfileOptions(
 public sealed record AutoSaveProfileOptions(
     bool Enabled = false,
     bool UniqueFilenamesOnly = true,
-    string TargetFolderTemplate = "");
+    string TargetFolderTemplate = "",
+    bool HotFolderEnabled = false,
+    string HotFolderPath = "");
 
 public sealed record PdfGeneralOptions(
     bool PdfA = false,
     PdfALevel PdfALevel = PdfALevel.PdfA2b,
-    PdfColorModel ColorModel = PdfColorModel.Rgb);
+    PdfColorModel ColorModel = PdfColorModel.Rgb,
+    bool NormalizeToA4 = false);
 
 public sealed record PdfSecurityOptions(
     bool Encrypt = false,
@@ -67,7 +70,8 @@ public sealed record PdfSecurityOptions(
 public sealed record OcrProfileOptions(
     bool Enabled = false,
     string Language = "",
-    bool SkipPagesWithText = true);
+    bool SkipPagesWithText = true,
+    bool AccurateTextAlignment = true);
 
 public sealed record PrintProfile(
     string Id,

@@ -3,8 +3,11 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using iText.IO.Image;
 using iText.Kernel.Pdf;
 using iText.Kernel.Pdf.Canvas.Parser;
+using iText.Layout;
+using iText.Layout.Element;
 using Seelen.PrintSupport.App;
 using Seelen.PrintSupport.Core.Contracts;
 using Seelen.PrintSupport.Core.Ipp.Server;
@@ -282,5 +285,238 @@ public sealed class EnterpriseE2ETests
         var actualSha = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(outcome.Location!))).ToLowerInvariant();
         Assert.Equal(actualSha, json.RootElement.GetProperty("sha256").GetString());
         Assert.Equal("200.10.01", json.RootElement.GetProperty("classificationCode").GetString());
+    }
+
+    [Fact]
+    public async Task WindowsPdfOcrService_E2E_RecognizesImageOnlyPdfAndAddsSearchableText()
+    {
+        var gsRoot = FindGsRoot();
+        var gsExe = Path.Combine(gsRoot, "bin", "gswin64c.exe");
+        if (!File.Exists(gsExe)) return;
+
+        using var dir = new TempDir("SeelenOcrE2E_");
+        var psPath = Path.Combine(dir.Path, "text.ps");
+        var pngPath = Path.Combine(dir.Path, "page.png");
+        var imagePdfPath = Path.Combine(dir.Path, "image-only.pdf");
+        var ocrPdfPath = Path.Combine(dir.Path, "ocr-searchable.pdf");
+
+        var ps = "%!PS-Adobe-3.0\n/Helvetica-Bold findfont 36 scalefont setfont\n72 500 moveto (SEELEN OCR 2026) show\nshowpage\n%%EOF\n";
+        await File.WriteAllTextAsync(psPath, ps, Encoding.ASCII);
+
+        using (var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(gsExe)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            ArgumentList = { "-dBATCH", "-dNOPAUSE", "-dQUIET", "-dSAFER", "-sDEVICE=png16m", "-r200", $"-sOutputFile={pngPath}", psPath },
+        })!)
+        {
+            await proc.WaitForExitAsync();
+            Assert.Equal(0, proc.ExitCode);
+        }
+
+        // Build a pure image-only PDF with zero vector text
+        using (var writer = new PdfWriter(imagePdfPath))
+        using (var pdf = new PdfDocument(writer))
+        using (var doc = new Document(pdf))
+        {
+            doc.Add(new Image(ImageDataFactory.Create(pngPath)));
+        }
+
+        using (var preReader = new PdfReader(imagePdfPath))
+        using (var preDoc = new PdfDocument(preReader))
+        {
+            Assert.True(string.IsNullOrWhiteSpace(PdfTextExtractor.GetTextFromPage(preDoc.GetFirstPage())));
+        }
+
+        var ocrApplied = await new WindowsPdfOcrService().ApplyOcrAsync(
+            imagePdfPath,
+            ocrPdfPath,
+            preferredLanguage: "en-US",
+            skipPagesWithText: true,
+            CancellationToken.None);
+
+        Assert.True(ocrApplied);
+        Assert.True(File.Exists(ocrPdfPath));
+
+        using var postReader = new PdfReader(ocrPdfPath);
+        using var postDoc = new PdfDocument(postReader);
+        var extracted = PdfTextExtractor.GetTextFromPage(postDoc.GetFirstPage());
+        Assert.Contains("SEELEN", extracted, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("2026", extracted);
+    }
+
+    [Fact]
+    public async Task WindowsPdfOcrService_SkipsBlankPages_AndReportsMetrics()
+    {
+        var gsRoot = FindGsRoot();
+        var gsExe = Path.Combine(gsRoot, "bin", "gswin64c.exe");
+        if (!File.Exists(gsExe)) return;
+
+        using var dir = new TempDir("SeelenOcrBlank_");
+        var psPath = Path.Combine(dir.Path, "text.ps");
+        var pngPath = Path.Combine(dir.Path, "ocr_input_2.png");
+        var pdfPath = Path.Combine(dir.Path, "ocr_blank_plus_text.pdf");
+        var outPath = Path.Combine(dir.Path, "ocr_blank_plus_text_out.pdf");
+
+        var ps = "%!PS-Adobe-3.0\n/Helvetica-Bold findfont 36 scalefont setfont\n300 200 translate 90 rotate\n0 0 moveto (INVOICE 9942) show\nshowpage\n%%EOF\n";
+        await File.WriteAllTextAsync(psPath, ps, Encoding.ASCII);
+
+        using (var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(gsExe)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            ArgumentList = { "-dBATCH", "-dNOPAUSE", "-dQUIET", "-dSAFER", "-sDEVICE=png16m", "-r200", $"-sOutputFile={pngPath}", psPath },
+        })!)
+        {
+            await proc.WaitForExitAsync();
+            Assert.Equal(0, proc.ExitCode);
+        }
+
+        using (var writer = new PdfWriter(pdfPath))
+        using (var pdf = new PdfDocument(writer))
+        using (var doc = new Document(pdf))
+        {
+            // Page 1: completely blank page
+            pdf.AddNewPage();
+            // Page 2: rotated page with image text
+            var p2 = pdf.AddNewPage();
+            p2.SetRotation(90);
+            doc.Add(new iText.Layout.Element.AreaBreak(iText.Layout.Properties.AreaBreakType.NEXT_PAGE));
+            doc.Add(new Image(ImageDataFactory.Create(pngPath)));
+        }
+
+        var result = await new WindowsPdfOcrService().ApplyOcrDetailedAsync(
+            pdfPath,
+            outPath,
+            preferredLanguage: "en-US",
+            skipPagesWithText: true,
+            accurateTextAlignment: true,
+            CancellationToken.None);
+
+        Assert.True(result.Applied);
+        Assert.Equal(2, result.TotalPages);
+        Assert.Equal(1, result.BlankPagesSkipped);
+        Assert.Equal(1, result.OcrPagesProcessed);
+        Assert.True(result.WordsRecognized >= 2);
+        Assert.True(File.Exists(outPath));
+
+        using var reader = new PdfReader(outPath);
+        using var outDoc = new PdfDocument(reader);
+        var extractedP2 = PdfTextExtractor.GetTextFromPage(outDoc.GetPage(2));
+        Assert.Contains("9942", extractedP2);
+    }
+
+    [Fact]
+    public void IppPrinterDescription_DeclaresAllPdcMediaSizes_ZeroMargins_And300DpiDefault()
+    {
+        var attrs = Seelen.PrintSupport.Core.Ipp.Server.IppPrinterDescription.Build(
+            new Uri("http://127.0.0.1:8631/ipp/print"),
+            new Seelen.PrintSupport.Core.Ipp.Server.IppPrinterOptions(),
+            queuedJobs: 0,
+            TimeSpan.FromMinutes(1));
+
+        var mediaSupported = attrs.First(a => a.Name == "media-supported").Values.Select(v => v.AsString()).ToList();
+        Assert.Equal(6, mediaSupported.Count);
+        Assert.Contains("iso_a4_210x297mm", mediaSupported);
+        Assert.Contains("iso_a3_297x420mm", mediaSupported);
+        Assert.Contains("iso_a5_148x210mm", mediaSupported);
+        Assert.Contains("na_ledger_11x17in", mediaSupported);
+
+        var resDefault = attrs.First(a => a.Name == "printer-resolution-default").Values.Single();
+        Assert.Equal(
+            Seelen.PrintSupport.Core.Ipp.Server.IppValues.ResolutionDpi(300, 300).Data,
+            resDefault.Data);
+
+        var mediaColSupported = attrs.First(a => a.Name == "media-col-supported").Values.Select(v => v.AsString()).ToList();
+        Assert.Contains("media-left-margin", mediaColSupported);
+    }
+
+    [Fact]
+    public async Task GhostscriptPdfaConverter_NormalizeToA4Async_FitsLetterToA4_AndSkipsAlreadyA4()
+    {
+        var gsRoot = FindGsRoot();
+        var gsExe = Path.Combine(gsRoot, "bin", "gswin64c.exe");
+        if (!File.Exists(gsExe)) return;
+
+        using var dir = new TempDir("SeelenA4Norm_");
+        var letterPdf = Path.Combine(dir.Path, "letter.pdf");
+        var normalizedPdf = Path.Combine(dir.Path, "a4.pdf");
+        var skippedPdf = Path.Combine(dir.Path, "a4-again.pdf");
+
+        using (var writer = new PdfWriter(letterPdf))
+        using (var pdf = new PdfDocument(writer))
+        using (var doc = new Document(pdf, iText.Kernel.Geom.PageSize.LETTER))
+        {
+            doc.Add(new iText.Layout.Element.Paragraph("Letter document"));
+        }
+
+        var gs = new GhostscriptPdfaConverter(gsRoot, dir.Path, requireSignedBinary: false);
+        var res = await gs.NormalizeToA4Async(letterPdf, normalizedPdf, CancellationToken.None);
+        Assert.True(res.Applied);
+        Assert.True(File.Exists(normalizedPdf));
+
+        using (var reader = new PdfReader(normalizedPdf))
+        using (var outDoc = new PdfDocument(reader))
+        {
+            var box = outDoc.GetFirstPage().GetPageSizeWithRotation();
+            Assert.InRange(box.GetWidth(), 593f, 597f);
+            Assert.InRange(box.GetHeight(), 840f, 844f);
+        }
+
+        var skipRes = await gs.NormalizeToA4Async(normalizedPdf, skippedPdf, CancellationToken.None);
+        Assert.False(skipRes.Applied);
+        Assert.False(File.Exists(skippedPdf));
+    }
+
+    [Fact]
+    public async Task WindowsPdfOcrService_MultiPageImagePdf_DoesNotFailConcurrentRecognizeAsync()
+    {
+        var gsRoot = FindGsRoot();
+        var gsExe = Path.Combine(gsRoot, "bin", "gswin64c.exe");
+        if (!File.Exists(gsExe)) return;
+
+        using var dir = new TempDir("SeelenOcrMulti_");
+        var psPath = Path.Combine(dir.Path, "text.ps");
+        var pngPath = Path.Combine(dir.Path, "page.png");
+        var pdfPath = Path.Combine(dir.Path, "multi-image.pdf");
+        var outPath = Path.Combine(dir.Path, "multi-ocr.pdf");
+
+        var ps = "%!PS-Adobe-3.0\n/Helvetica-Bold findfont 36 scalefont setfont\n72 500 moveto (SEELEN MULTIPAGE 2026) show\nshowpage\n%%EOF\n";
+        await File.WriteAllTextAsync(psPath, ps, Encoding.ASCII);
+
+        using (var proc = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(gsExe)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            ArgumentList = { "-dBATCH", "-dNOPAUSE", "-dQUIET", "-dSAFER", "-sDEVICE=png16m", "-r200", $"-sOutputFile={pngPath}", psPath },
+        })!)
+        {
+            await proc.WaitForExitAsync();
+            Assert.Equal(0, proc.ExitCode);
+        }
+
+        using (var writer = new PdfWriter(pdfPath))
+        using (var pdf = new PdfDocument(writer))
+        using (var doc = new Document(pdf))
+        {
+            for (int p = 1; p <= 6; p++)
+            {
+                if (p > 1) doc.Add(new iText.Layout.Element.AreaBreak(iText.Layout.Properties.AreaBreakType.NEXT_PAGE));
+                doc.Add(new Image(ImageDataFactory.Create(pngPath)));
+            }
+        }
+
+        var res = await new WindowsPdfOcrService().ApplyOcrDetailedAsync(
+            pdfPath,
+            outPath,
+            preferredLanguage: "pt-PT",
+            skipPagesWithText: true,
+            accurateTextAlignment: true,
+            CancellationToken.None);
+
+        Assert.True(res.Applied);
+        Assert.Equal(6, res.TotalPages);
+        Assert.Equal(6, res.OcrPagesProcessed);
+        Assert.True(File.Exists(outPath));
     }
 }

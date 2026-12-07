@@ -202,10 +202,13 @@
   <data name="ProfOcrHeading.Text" xml:space="preserve"><value>Automatic OCR</value></data>
   <data name="ProfOcrEnable.Content" xml:space="preserve"><value>Enable automatic OCR</value></data>
   <data name="ProfOcrSkipText.Content" xml:space="preserve"><value>Skip pages that already contain selectable text</value></data>
+  <data name="ProfOcrAccurateAlignment.Content" xml:space="preserve"><value>Fix scale, rotation, and CropBox in text layer alignment</value></data>
+  <data name="ToastOcrLanguageFallbackNotice" xml:space="preserve"><value>OCR language '{0}' is not installed on Windows; used '{1}' instead.</value></data>
   <data name="ProfOcrLang.Header" xml:space="preserve"><value>OCR language code (e.g. pt-PT; empty = follow document/Windows)</value></data>
   <data name="ProfOcrHint.Text" xml:space="preserve"><value>Adds an invisible searchable text layer to scanned pages for all generated PDFs. When PDF/A conversion is enabled, OCR runs automatically before PDF/A archival.</value></data>
   <data name="ProfPdfColorModel.Header" xml:space="preserve"><value>Color model</value></data>
   <data name="ProfPdfColorGray" xml:space="preserve"><value>Grayscale</value></data>
+  <data name="ProfPdfNormalizeA4.Content" xml:space="preserve"><value>Normalize pages to ISO A4 (210 × 297 mm)</value></data>
   <data name="SecAppPreferences.Text" xml:space="preserve"><value>Application Preferences</value></data>
   <data name="SecAppearanceSub.Text" xml:space="preserve"><value>Appearance &amp; Behavior</value></data>
   <data name="AppThemeCombo.Header" xml:space="preserve"><value>Application theme</value></data>
@@ -275,4 +278,12 @@
   <data name="BusyProgressBar.AutomationProperties.Name" xml:space="preserve"><value>Processing request</value></data>
   <data name="PrinterProfileAutomation" xml:space="preserve"><value>Default profile for {0}</value></data>
   <data name="PrinterRemoveAutomation" xml:space="preserve"><value>Remove printer {0}</value></data>
+  <data name="ToastPdfaFallbackNotice" xml:space="preserve"><value>Saved as {1} ({0} requires Unicode mapping in all text).</value></data>
+  <data name="ToastPdfaSkippedNotice" xml:space="preserve"><value>Saved as standard PDF (could not convert to {0}).</value></data>
+  <data name="ProfHotFolderHeading.Text" xml:space="preserve"><value>Hot Folder (watched input folder)</value></data>
+  <data name="ProfHotFolderEnable.Content" xml:space="preserve"><value>Watch a folder and convert dropped PDF, PS, or XPS files with this profile</value></data>
+  <data name="ProfHotFolderPath.Header" xml:space="preserve"><value>Watched folder</value></data>
+  <data name="ProfHotFolderPath.PlaceholderText" xml:space="preserve"><value>e.g. C:\SeelenHotFolder\In</value></data>
+  <data name="ProfErrHotFolderInvalid" xml:space="preserve"><value>Select a valid folder to watch for the Hot Folder.</value></data>
+  <data name="ProfErrHotFolderLoop" xml:space="preserve"><value>The Hot Folder cannot be the same as or nested inside the AutoSave output folder.</value></data>
 </root>
