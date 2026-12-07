@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -32,7 +32,6 @@ public sealed partial class SettingsWindow : Window
         var page = new SettingsPage(vm);
         Content = page;
         SetTitleBar(page.DragRegion);
-        TitleBarInsets.Apply(this, page.DragRegion);
 
         var hwnd = WindowNative.GetWindowHandle(this);
         if (ownerWindowId.Value != 0)
