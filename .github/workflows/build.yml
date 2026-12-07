@@ -3,51 +3,103 @@ name: Build & Test
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   pull_request:
     branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  GS_VERSION: 10.08.0
+  GS_SHA256: 52A91B8BF09298788D7A57B9206127026C23EACD75405F0A131E26DC381DCE50
+
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Setup .NET 10 SDK
+      - name: Setup .NET 10 SDK (with NuGet cache)
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            **/Directory.Packages.props
+            **/Directory.Build.props
 
-      - name: Download and verify Ghostscript 10.08.0
+      - name: Cache Ghostscript
+        id: gs-cache
+        uses: actions/cache@v5
+        with:
+          path: third_party/ghostscript
+          key: ghostscript-${{ env.GS_VERSION }}-${{ env.GS_SHA256 }}
+
+      - name: Download and verify Ghostscript
+        if: steps.gs-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $url = 'https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10080/gs10080w64.exe'
-          $expectedSha256 = '52A91B8BF09298788D7A57B9206127026C23EACD75405F0A131E26DC381DCE50'
           $installer = Join-Path $env:RUNNER_TEMP 'gs10080w64.exe'
-          Invoke-WebRequest -Uri $url -OutFile $installer
+          Invoke-WebRequest -Uri $url -OutFile $installer -MaximumRetryCount 4 -RetryIntervalSec 5
           $actual = (Get-FileHash -Path $installer -Algorithm SHA256).Hash
-          if ($actual -ne $expectedSha256) {
-            throw "Ghostscript SHA-256 mismatch! Expected $expectedSha256, got $actual"
+          if ($actual -ne $env:GS_SHA256) {
+            throw "Ghostscript SHA-256 mismatch! Expected $env:GS_SHA256, got $actual"
           }
           & 7z x $installer "-o$PWD\third_party\ghostscript" -y | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "7z extraction failed" }
 
       - name: Restore dependencies
-        run: dotnet restore tests/Seelen.PrintSupport.Tests/Seelen.PrintSupport.Tests.csproj
+        run: |
+          dotnet restore tests/Seelen.PrintSupport.Tests/Seelen.PrintSupport.Tests.csproj
+          dotnet restore src/Seelen.PrintSupport.App/Seelen.PrintSupport.App.csproj -p:Platform=x64
+
+      - name: Build tests
+        run: dotnet build tests/Seelen.PrintSupport.Tests/Seelen.PrintSupport.Tests.csproj --no-restore --configuration Release -p:ContinuousIntegrationBuild=true
 
       - name: Run unit tests
-        run: dotnet test tests/Seelen.PrintSupport.Tests/Seelen.PrintSupport.Tests.csproj --no-restore --configuration Release
+        run: >
+          dotnet test tests/Seelen.PrintSupport.Tests/Seelen.PrintSupport.Tests.csproj
+          --no-build --configuration Release
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory TestResults
+          --collect:"XPlat Code Coverage"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults/
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Build App (Release | x64)
-        run: dotnet build src/Seelen.PrintSupport.App/Seelen.PrintSupport.App.csproj -c Release -p:Platform=x64
+        run: dotnet build src/Seelen.PrintSupport.App/Seelen.PrintSupport.App.csproj --no-restore -c Release -p:Platform=x64 -p:ContinuousIntegrationBuild=true
 
       - name: Pack unsigned MSIX artifact
+        if: github.event_name != 'pull_request'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -55,13 +107,21 @@ jobs:
                       Sort-Object FullName -Descending | Select-Object -First 1
           if (-not $makeappx) { throw 'makeappx.exe not found on runner' }
           $outDir = 'src\Seelen.PrintSupport.App\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64'
+          # Staging sem símbolos de depuração para reduzir o tamanho do pacote
+          $stage = Join-Path $env:RUNNER_TEMP 'msix-stage'
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          robocopy $outDir $stage /E /XF *.pdb /NFL /NDL /NJH /NJS /NP | Out-Null
+          if ($LASTEXITCODE -ge 8) { throw "robocopy failed with exit code $LASTEXITCODE" }
           New-Item -ItemType Directory -Force -Path 'dist' | Out-Null
-          & $makeappx.FullName pack /d $outDir /p 'dist\Seelen.PrintSupport.msix' /o
+          & $makeappx.FullName pack /d $stage /p 'dist\Seelen.PrintSupport.msix' /o
           if ($LASTEXITCODE -ne 0) { throw "makeappx failed with exit code $LASTEXITCODE" }
 
       - name: Upload MSIX artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: Seelen.PrintSupport-unsigned-msix
           path: dist/Seelen.PrintSupport.msix
+          retention-days: 7
           if-no-files-found: error
