@@ -42,4 +42,15 @@ public sealed class TemplateEngineTests
         var overwrite = TemplateEngine.ResolveUniqueFilePath(dir.Path, "report", ".pdf", uniqueOnly: false);
         Assert.Equal(first, overwrite);
     }
+
+    [Fact]
+    public void ResolveFolder_SanitizesUncAndSeparatorInjectionInTokens()
+    {
+        var ctx = new TemplateContext(@"\\evil\share\..\escape", @"sub\dir:evil");
+        var folder = TemplateEngine.ResolveFolder(@"C:\PDFs\<PrintJobName>\<Title>", ctx);
+
+        Assert.NotNull(folder);
+        Assert.StartsWith(@"C:\PDFs\", folder, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(@"\\evil", folder);
+    }
 }

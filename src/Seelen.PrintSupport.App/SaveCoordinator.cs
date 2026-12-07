@@ -38,6 +38,8 @@ internal static class SaveCoordinator
         var sw = Stopwatch.StartNew();
         SeelenSettings? loadedSettings = null;
         string activeProfileId = PrintProfile.DefaultId;
+        CancellationTokenSource? preflightCts = null;
+        Task<PreflightResult?>? preflightTask = null;
 
         try
         {
@@ -73,12 +75,15 @@ internal static class SaveCoordinator
                 ((runPdfA && !profile.EffectiveOcr.Enabled && profile.Pdf.ColorModel == PdfColorModel.Rgb)
                  || (prompter is IDetailsPrompter && profile.Document.ApplyMetadata && !profile.Save.SkipDetailsWindow && canChangeProfile));
 
-            Task<PreflightResult?>? preflightTask = mightNeedPreflight
-                ? Task.Run(() => (PreflightResult?)PdfPreflight.Check(
+            if (mightNeedPreflight)
+            {
+                preflightCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                var preflightToken = preflightCts.Token;
+                preflightTask = Task.Run(() => (PreflightResult?)PdfPreflight.Check(
                     pdf.Path,
                     PdfALevels.Part(pdfALevel),
-                    PdfALevels.Conformance(pdfALevel) == "U"), ct)
-                : null;
+                    PdfALevels.Conformance(pdfALevel) == "U"), preflightToken);
+            }
             bool canEditLanguage = !effective.IsLocked(SettingKeys.DocLanguage);
             string? finalSubject = profile.Document.Subject;
             string? finalLanguage = profile.Document.Language;
@@ -151,6 +156,7 @@ internal static class SaveCoordinator
             }
 
             if (dest is null) return new SaveOutcome(false, null, null);
+            await using var destStreamGuard = dest.Stream;
 
             bool runOcr = profile.EffectiveOcr.Enabled;
             bool singlePassPsPdfA = inputFormat == PdfStager.PostScript
@@ -465,6 +471,7 @@ internal static class SaveCoordinator
 
                 await hashingDest.FlushAsync(jobCts.Token).ConfigureAwait(false);
                 var streamSha = hashingDest.CanTrustHash ? hashingDest.GetHashHex() : null;
+                await hashingDest.DisposeAsync().ConfigureAwait(false);
                 await dest.Stream.DisposeAsync().ConfigureAwait(false);
 
                 var sidecarDone = await TryEmitSidecarAsync(profile, dest.Location, jobId, pdfAApplied, ocrApplied, name, author, finalSubject, finalLanguage, jobCts.Token).ConfigureAwait(false);
@@ -522,6 +529,15 @@ internal static class SaveCoordinator
         }
         finally
         {
+            if (preflightTask is not null)
+            {
+                if (preflightCts is not null)
+                {
+                    try { await preflightCts.CancelAsync().ConfigureAwait(false); } catch (ObjectDisposedException) { }
+                }
+                try { await preflightTask.ConfigureAwait(false); } catch (Exception) { }
+            }
+            preflightCts?.Dispose();
             if (activeJobId is not null) progressPresenter?.Close(activeJobId);
             if (convertedPath is not null) PdfStager.TryDelete(convertedPath);
             if (ocrPath is not null) PdfStager.TryDelete(ocrPath);

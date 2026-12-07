@@ -18,7 +18,7 @@ internal sealed class SaveFilePrompter(DispatcherQueue ui, Func<Window?> visible
         using var reg = ct.Register(() => tcs.TrySetCanceled(ct));
         if (!ui.TryEnqueue(async () =>
         {
-            try { tcs.TrySetResult(await new DocumentDetailsWindow(suggested).Result); }
+            try { tcs.TrySetResult(await new DocumentDetailsWindow(suggested, ct).Result); }
             catch (Exception ex) { tcs.TrySetException(ex); }
         }))
             throw new InvalidOperationException("The UI thread is not accepting work.");
@@ -32,7 +32,12 @@ internal sealed class SaveFilePrompter(DispatcherQueue ui, Func<Window?> visible
 
         if (!ui.TryEnqueue(async () =>
         {
-            try { tcs.TrySetResult(await PickOnUiThreadAsync(suggestedFileName)); }
+            try
+            {
+                var dest = await PickOnUiThreadAsync(suggestedFileName);
+                if (!tcs.TrySetResult(dest) && dest is not null)
+                    await dest.Stream.DisposeAsync().ConfigureAwait(false);
+            }
             catch (Exception ex) { tcs.TrySetException(ex); }
         }))
             throw new InvalidOperationException("The UI thread is not accepting work.");

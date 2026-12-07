@@ -58,7 +58,13 @@ public static class TemplateEngine
     public static string? ResolveFolder(string? template, TemplateContext ctx)
     {
         if (string.IsNullOrWhiteSpace(template)) return null;
-        var expanded = SeelenPolicyStore.ExpandSafeUserVars(ResolveText(template, ctx));
+        var safeCtx = ctx with
+        {
+            PrintJobName = SanitizeFolderToken(ctx.SafeJobName),
+            Title = SanitizeFolderToken(ctx.SafeTitle),
+            PrintJobAuthor = SanitizeFolderToken(ctx.SafeAuthor),
+        };
+        var expanded = SeelenPolicyStore.ExpandSafeUserVars(ResolveText(template, safeCtx));
         if (expanded.IndexOfAny(Path.GetInvalidPathChars()) >= 0) return null;
 
         var segments = expanded.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
@@ -66,6 +72,15 @@ public static class TemplateEngine
 
         try { return Path.GetFullPath(expanded); }
         catch (Exception) { return null; }
+    }
+
+    private static string SanitizeFolderToken(string value)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(value.Select(c => invalid.Contains(c) || c is '\\' or '/' or ':' || char.IsControl(c) ? '_' : c).ToArray())
+            .Replace("..", "_", StringComparison.Ordinal)
+            .Trim(' ', '.');
+        return string.IsNullOrWhiteSpace(cleaned) ? "document" : cleaned;
     }
 
     public static string ResolveUniqueFilePath(string folder, string fileNameWithoutExt, string extension, bool uniqueOnly)

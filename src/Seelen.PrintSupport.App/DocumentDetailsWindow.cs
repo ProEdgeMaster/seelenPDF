@@ -15,7 +15,7 @@ internal sealed partial class DocumentDetailsWindow : Window
 
     public Task<DocumentDetails?> Result => _result.Task;
 
-    public DocumentDetailsWindow(DocumentDetails start)
+    public DocumentDetailsWindow(DocumentDetails start, CancellationToken ct = default)
     {
         SystemBackdrop = new MicaBackdrop();          // follows the system light/dark theme
         ExtendsContentIntoTitleBar = true;
@@ -30,6 +30,8 @@ internal sealed partial class DocumentDetailsWindow : Window
         AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
         if (AppWindow.Presenter is OverlappedPresenter p) { p.IsMaximizable = false; p.IsMinimizable = false; }
         AppPreferencesRuntime.RegisterWindow(this, alwaysOnTopEligible: true);
+        var cancelReg = ct.Register(() => DispatcherQueue.TryEnqueue(() => Answer(null)));
+        Closed += (_, _) => cancelReg.Dispose();
         AppWindow.Closing += (_, _) => Answer(null); // the close button counts as cancel
         Activate();
         SetForegroundWindow(hwnd);
