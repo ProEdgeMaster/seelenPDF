@@ -59,7 +59,8 @@ public static class SyslogClient
         bool syslogEnabled,
         string? host,
         int port,
-        bool useTls)
+        bool useTls,
+        CancellationToken ct = default)
     {
         var json = JsonSerializer.Serialize(evt, SeelenJson.Default.AuditEvent);
         FileLog.Audit($"{evt.EventId} job={evt.JobId} profile={evt.ProfileId} outcome={evt.Outcome} pdfa={evt.PdfA} ocr={evt.OcrApplied} enc={evt.Encryption} sha256={evt.OutputSha256 ?? "-"} ms={evt.DurationMs}");
@@ -68,14 +69,15 @@ public static class SyslogClient
             return;
 
         var message = FormatRfc5424(LogLevel.Audit, evt.EventId, json);
-        await SendAsync(host.Trim(), port, useTls, message).ConfigureAwait(false);
+        await SendAsync(host.Trim(), port, useTls, message, ct).ConfigureAwait(false);
     }
 
-    public static async Task<bool> SendAsync(string host, int port, bool useTls, string rfc5424Message)
+    public static async Task<bool> SendAsync(string host, int port, bool useTls, string rfc5424Message, CancellationToken ct = default)
     {
         try
         {
-            using var cts = new CancellationTokenSource(NetworkTimeout);
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(NetworkTimeout);
             using var tcp = new TcpClient();
             await tcp.ConnectAsync(host, port, cts.Token).ConfigureAwait(false);
 

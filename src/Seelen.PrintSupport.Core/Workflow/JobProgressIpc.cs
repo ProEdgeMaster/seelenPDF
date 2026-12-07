@@ -115,28 +115,32 @@ public static class JobProgressIpc
     {
         progress = default!;
         if (string.IsNullOrWhiteSpace(line)) return false;
-        var parts = line.Split('|');
-        if (parts.Length != 6) return false;
-        if (string.IsNullOrWhiteSpace(parts[0])) return false;
-        if (!int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var st)
+        var span = line.AsSpan();
+        Span<Range> ranges = stackalloc Range[7];
+        if (span.Split(ranges, '|') != 6) return false;
+
+        var jobSpan = span[ranges[0]];
+        if (jobSpan.IsEmpty || jobSpan.IsWhiteSpace()) return false;
+        if (!int.TryParse(span[ranges[1]], NumberStyles.Integer, CultureInfo.InvariantCulture, out var st)
             || !Enum.IsDefined(typeof(ProgressStage), st)) return false;
-        if (!int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var idx)) return false;
-        if (!int.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var cnt)) return false;
+        if (!int.TryParse(span[ranges[2]], NumberStyles.Integer, CultureInfo.InvariantCulture, out var idx)) return false;
+        if (!int.TryParse(span[ranges[3]], NumberStyles.Integer, CultureInfo.InvariantCulture, out var cnt)) return false;
 
         double? frac = null;
-        if (parts[4].Length > 0)
+        var fracSpan = span[ranges[4]];
+        if (!fracSpan.IsEmpty)
         {
-            if (!double.TryParse(parts[4], NumberStyles.Float, CultureInfo.InvariantCulture, out var f)) return false;
+            if (!double.TryParse(fracSpan, NumberStyles.Float, CultureInfo.InvariantCulture, out var f)) return false;
             frac = f;
         }
-        bool final = parts[5] == "1";
-        progress = new JobProgress(parts[0], (ProgressStage)st, idx, cnt, frac, final);
+        bool final = span[ranges[5]].SequenceEqual("1");
+        progress = new JobProgress(jobSpan.ToString(), (ProgressStage)st, idx, cnt, frac, final);
         return true;
     }
 
     private sealed class FileProgressReporter(string dir) : IProgress<JobProgress>
     {
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
         private long _lastSentTicks;
         private ProgressStage? _lastStage;
 

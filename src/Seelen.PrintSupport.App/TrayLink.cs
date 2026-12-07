@@ -75,6 +75,7 @@ internal static class TrayLink
         using var identity = WindowsIdentity.GetCurrent();
         var pipeName = BuildSessionPipeName(identity.User, Process.GetCurrentProcess().SessionId);
         var pipeSecurity = CreateSessionPipeSecurity(identity.User);
+        using var concurrency = new SemaphoreSlim(16, 16);
         while (!ct.IsCancellationRequested)
         {
             var server = NamedPipeServerStreamAcl.Create(
@@ -89,11 +90,19 @@ internal static class TrayLink
             try
             {
                 await server.WaitForConnectionAsync(ct).ConfigureAwait(false);
+                await concurrency.WaitAsync(ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) { await server.DisposeAsync(); return; }
             catch (IOException) { await server.DisposeAsync(); continue; }
-            _ = Task.Run(() => HandleAsync(server, pendingRoot, save, ct), CancellationToken.None);
+            _ = HandleWithReleaseAsync(server, pendingRoot, save, concurrency, ct);
         }
+    }
+
+    private static async Task HandleWithReleaseAsync(NamedPipeServerStream server, string pendingRoot,
+        Func<string, StagedPayload, Task<SaveOutcome>> save, SemaphoreSlim concurrency, CancellationToken ct)
+    {
+        try { await HandleAsync(server, pendingRoot, save, ct).ConfigureAwait(false); }
+        finally { try { concurrency.Release(); } catch (ObjectDisposedException) { } }
     }
 
     private static async Task HandleAsync(NamedPipeServerStream server, string pendingRoot,
