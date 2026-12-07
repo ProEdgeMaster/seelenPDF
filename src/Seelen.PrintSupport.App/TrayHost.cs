@@ -172,9 +172,17 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         catch (Exception ex) { VirtualPrinterInstaller.Diag("Notifications unavailable: " + ex.Message); }
     }
 
+    private static readonly Lock SavedPathsGate = new();
+    private static readonly HashSet<string> RecentSavedPaths = new(StringComparer.OrdinalIgnoreCase);
+
     private void OnSaved(string path, string? note = null)
     {
         _lastSaved = path;
+        lock (SavedPathsGate)
+        {
+            if (RecentSavedPaths.Count >= 64) RecentSavedPaths.Clear();
+            RecentSavedPaths.Add(Path.GetFullPath(path));
+        }
         try
         {
             var builder = new AppNotificationBuilder()
@@ -195,10 +203,15 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         try
         {
             if (!args.Arguments.TryGetValue("a", out var action) || !args.Arguments.TryGetValue("p", out var path)) return;
-            // Only the PDF the user just saved, never an arbitrary path.
-            if (!File.Exists(path) || !path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) return;
-            if (action == "open") Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-            else if (action == "show") Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            // Only PDFs this app instance actually saved, never an arbitrary path.
+            string fullPath;
+            try { fullPath = Path.GetFullPath(path); }
+            catch (Exception) { return; }
+            bool known;
+            lock (SavedPathsGate) { known = RecentSavedPaths.Contains(fullPath); }
+            if (!known || !File.Exists(fullPath) || !fullPath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) return;
+            if (action == "open") Process.Start(new ProcessStartInfo(fullPath) { UseShellExecute = true });
+            else if (action == "show") Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{fullPath}\"") { UseShellExecute = true });
         }
         catch (Exception ex) { VirtualPrinterInstaller.Diag("Toast action failed: " + ex.Message); }
     }
@@ -210,6 +223,7 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
     {
         try { AppNotificationManager.Default.Unregister(); } catch (Exception) { }
         try { _cts.Cancel(); } catch (ObjectDisposedException) { }
+        _cts.Dispose();
         var ipp = Interlocked.Exchange(ref _ipp, null);
         if (ipp is not null) _ = Task.Run(async () => { try { await ipp.DisposeAsync(); } catch (Exception) { } });
         _tray?.Dispose();

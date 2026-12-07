@@ -53,7 +53,7 @@ public sealed class FileProfileStore : IProfileStore
             var normalized = EnsureBuiltIns(set);
             var dir = Path.GetDirectoryName(_filePath);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            var tmp = _filePath + ".tmp";
+            var tmp = $"{_filePath}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
             var json = JsonSerializer.Serialize(normalized, SeelenJson.Default.PrintProfileSet);
             File.WriteAllText(tmp, json);
             File.Move(tmp, _filePath, overwrite: true);

@@ -219,6 +219,7 @@ public sealed class PrintSupportWorkflowTask : IBackgroundTask
             _deferral = null;
         }
         try { _shutdown.Cancel(); } catch (ObjectDisposedException) { }
+        _shutdown.Dispose();
         SeelenPsaEventSource.Log.TaskStopped(TaskName, reason);
         deferral?.Complete();
     }

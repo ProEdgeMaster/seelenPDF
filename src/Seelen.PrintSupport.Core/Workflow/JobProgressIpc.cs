@@ -155,7 +155,7 @@ public static class JobProgressIpc
                 {
                     Directory.CreateDirectory(dir);
                     var target = Path.Combine(dir, value.JobId + ".prog");
-                    var tmp = target + ".tmp";
+                    var tmp = $"{target}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
                     File.WriteAllText(tmp, Serialize(value));
                     File.Move(tmp, target, overwrite: true);
                 }
