@@ -48,7 +48,8 @@ public sealed record SeelenSettings(
     string UiLanguage = "",
     bool AlwaysOnTop = true,
     int LogMaxSizeMb = 2,
-    int LogMaxArchives = 5);
+    int LogMaxArchives = 5,
+    bool DisableLocalIppServer = false);
 
 public interface ISettingsStore
 {
@@ -95,6 +96,7 @@ public sealed class LocalSettingsStore : ISettingsStore
         Track(SettingKeys.SyslogHost, "syslogHost");
         Track(SettingKeys.SyslogPort, "syslogPort");
         Track(SettingKeys.SyslogUseTls, "syslogUseTls");
+        Track(SettingKeys.DisableLocalIppServer, "disableLocalIppServer");
 
         var max = Get("maxPayloadBytes", d.MaxPayloadBytes);
         var user = new SeelenSettings(
@@ -126,7 +128,8 @@ public sealed class LocalSettingsStore : ISettingsStore
             UiLanguage: NormalizeUiLanguage(Get("uiLanguage", d.UiLanguage)),
             AlwaysOnTop: Get("alwaysOnTop", d.AlwaysOnTop),
             LogMaxSizeMb: Math.Clamp(Get("logMaxSizeMb", d.LogMaxSizeMb), 1, 50),
-            LogMaxArchives: Math.Clamp(Get("logMaxArchives", d.LogMaxArchives), 1, 20));
+            LogMaxArchives: Math.Clamp(Get("logMaxArchives", d.LogMaxArchives), 1, 20),
+            DisableLocalIppServer: Get("disableLocalIppServer", d.DisableLocalIppServer));
 
         return SeelenPolicyStore.Resolve(user, userSources);
     }
@@ -161,6 +164,7 @@ public sealed class LocalSettingsStore : ISettingsStore
         v[Prefix + "alwaysOnTop"] = settings.AlwaysOnTop;
         v[Prefix + "logMaxSizeMb"] = Math.Clamp(settings.LogMaxSizeMb, 1, 50);
         v[Prefix + "logMaxArchives"] = Math.Clamp(settings.LogMaxArchives, 1, 20);
+        if (!effective.IsLocked(SettingKeys.DisableLocalIppServer)) v[Prefix + "disableLocalIppServer"] = settings.DisableLocalIppServer;
     }
 
     private static string NormalizeTheme(string? value) => value?.Trim() switch
