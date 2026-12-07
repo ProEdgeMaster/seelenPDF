@@ -148,5 +148,13 @@
         </boolean>
       </elements>
     </policy>
+
+    <policy name="Pol_DisableLocalIppServer" class="Both" displayName="$(string.Pol_DisableLocalIppServer)" explainText="$(string.Pol_DisableLocalIppServer_Help)"
+            key="Software\Policies\Seelen\PrintSupport" valueName="DisableLocalIppServer">
+      <parentCategory ref="Cat_SeelenPrint" />
+      <supportedOn ref="windows:SUPPORTED_Windows_11_0" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
   </policies>
 </policyDefinitions>
