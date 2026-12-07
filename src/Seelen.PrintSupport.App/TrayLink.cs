@@ -1,4 +1,7 @@
+using System.Diagnostics;
 using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text;
 using Seelen.PrintSupport.Core.Workflow;
 
@@ -13,14 +16,39 @@ public sealed record SaveOutcome(bool Saved, string? Location, string? Error);
 /// </summary>
 internal static class TrayLink
 {
-    private const string PipeName = "Seelen.PrintSupport.Tray";
+    private const string PipePrefix = "Seelen.PrintSupport.Tray";
+
+    internal static string GetCurrentSessionPipeName()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return BuildSessionPipeName(identity.User, Process.GetCurrentProcess().SessionId);
+    }
+
+    internal static string BuildSessionPipeName(SecurityIdentifier? userSid, int sessionId)
+    {
+        var sid = userSid?.Value ?? "unknown";
+        return $"{PipePrefix}.{sid}.{sessionId}";
+    }
+
+    internal static PipeSecurity CreateSessionPipeSecurity(SecurityIdentifier? userSid)
+    {
+        var security = new PipeSecurity();
+        if (userSid is not null)
+            security.AddAccessRule(new PipeAccessRule(userSid, PipeAccessRights.FullControl, AccessControlType.Allow));
+        security.AddAccessRule(new PipeAccessRule(
+            new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+            PipeAccessRights.FullControl,
+            AccessControlType.Allow));
+        return security;
+    }
 
     /// <summary>Asks the tray to save the PDF. Returns null when no tray is listening (caller falls back).</summary>
     public static async Task<SaveOutcome?> TrySaveViaTrayAsync(string title, string claimedPath, CancellationToken ct)
     {
         try
         {
-            await using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            var pipeName = GetCurrentSessionPipeName();
+            await using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             using (var connect = CancellationTokenSource.CreateLinkedTokenSource(ct))
             {
                 connect.CancelAfter(TimeSpan.FromMilliseconds(800));
@@ -44,10 +72,20 @@ internal static class TrayLink
     public static async Task ServeAsync(Func<string, StagedPayload, Task<SaveOutcome>> save, CancellationToken ct)
     {
         var pendingRoot = Path.GetFullPath(PendingSaveStore.DefaultDir) + Path.DirectorySeparatorChar;
+        using var identity = WindowsIdentity.GetCurrent();
+        var pipeName = BuildSessionPipeName(identity.User, Process.GetCurrentProcess().SessionId);
+        var pipeSecurity = CreateSessionPipeSecurity(identity.User);
         while (!ct.IsCancellationRequested)
         {
-            var server = new NamedPipeServerStream(PipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances,
-                PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            var server = NamedPipeServerStreamAcl.Create(
+                pipeName,
+                PipeDirection.InOut,
+                NamedPipeServerStream.MaxAllowedServerInstances,
+                PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous,
+                inBufferSize: 0,
+                outBufferSize: 0,
+                pipeSecurity);
             try
             {
                 await server.WaitForConnectionAsync(ct).ConfigureAwait(false);
