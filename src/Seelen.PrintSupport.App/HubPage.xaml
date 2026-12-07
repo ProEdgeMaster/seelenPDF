@@ -53,18 +53,18 @@
             </Grid.ColumnDefinitions>
 
             <Button x:Name="AboutBtn" x:Uid="HubAboutBtn" Grid.Column="0"
-                    MinWidth="40" MinHeight="40" Padding="8"
+                    MinWidth="{StaticResource IconButtonMinWidth}" MinHeight="{StaticResource ControlMinHeight}" Padding="8"
                     Click="OnAboutClick">
                 <FontIcon Glyph="&#xE946;" FontSize="16" />
             </Button>
 
             <Button x:Name="HelpBtn" x:Uid="HubHelpBtn" Grid.Column="1"
-                    MinWidth="40" MinHeight="40" Padding="8"
+                    MinWidth="{StaticResource IconButtonMinWidth}" MinHeight="{StaticResource ControlMinHeight}" Padding="8"
                     Click="OnHelpClick">
                 <FontIcon Glyph="&#xE897;" FontSize="16" />
             </Button>
 
-            <Button x:Name="AppOptionsBtn" Grid.Column="3" MinHeight="40" Padding="14,6"
+            <Button x:Name="AppOptionsBtn" Grid.Column="3" MinHeight="{StaticResource ControlMinHeight}" Padding="14,6"
                     Click="OnAppOptionsClick">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon Glyph="&#xE713;" FontSize="16" AutomationProperties.AccessibilityView="Raw" />
@@ -72,7 +72,7 @@
                 </StackPanel>
             </Button>
 
-            <Button x:Name="ProfileOptionsBtn" Grid.Column="4" MinHeight="40" Padding="14,6"
+            <Button x:Name="ProfileOptionsBtn" Grid.Column="4" MinHeight="{StaticResource ControlMinHeight}" Padding="14,6"
                     Style="{StaticResource AccentButtonStyle}"
                     Click="OnProfileOptionsClick">
                 <StackPanel Orientation="Horizontal" Spacing="8">

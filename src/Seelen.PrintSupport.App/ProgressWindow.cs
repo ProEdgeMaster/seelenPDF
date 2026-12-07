@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -27,6 +27,7 @@ internal sealed partial class ProgressWindow : Window
         _page = new ProgressPage(TriggerCancel);
         Content = _page;
         SetTitleBar(_page.DragRegion);
+        TitleBarInsets.Apply(this, _page.DragRegion);
         Title = Res.Get("ProgressWindowTitle");
 
         var hwnd = WindowNative.GetWindowHandle(this);

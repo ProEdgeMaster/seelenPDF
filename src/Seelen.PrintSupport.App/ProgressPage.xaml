@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="Transparent">
 
-    <Grid Padding="20,0,20,16" RowSpacing="8">
+    <Grid Padding="{StaticResource PagePadding}" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" MinHeight="48" />
             <RowDefinition Height="*" />
@@ -40,7 +40,7 @@
             <Button x:Name="CancelButton"
                     x:Uid="ProgressCancel"
                     HorizontalAlignment="Right"
-                    MinHeight="40"
+                    MinHeight="{StaticResource ControlMinHeight}"
                     MinWidth="88"
                     Click="OnCancel">
                 <Button.KeyboardAccelerators>

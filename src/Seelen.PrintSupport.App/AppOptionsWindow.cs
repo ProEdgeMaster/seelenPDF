@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -26,6 +26,7 @@ internal sealed partial class AppOptionsWindow : Window
         _page = new AppOptionsPage(_vm);
         Content = _page;
         SetTitleBar(_page.DragRegion);
+        TitleBarInsets.Apply(this, _page.DragRegion);
         Title = Res.Get("AppOptionsWindowTitle");
 
         var hwnd = WindowNative.GetWindowHandle(this);

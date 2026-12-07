@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="Transparent">
 
-    <Grid Padding="20,0,20,16" RowSpacing="8">
+    <Grid Padding="{StaticResource PagePadding}" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" MinHeight="56" />
             <RowDefinition Height="Auto" />
@@ -29,17 +29,17 @@
 
             <TextBlock x:Uid="ProfileLabel" Grid.Column="1" VerticalAlignment="Center"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <ComboBox x:Name="ProfileCombo" x:Uid="DetailsProfile" Grid.Column="2" MinWidth="160" MinHeight="40"
+            <ComboBox x:Name="ProfileCombo" x:Uid="DetailsProfile" Grid.Column="2" MinWidth="160" MinHeight="{StaticResource ControlMinHeight}"
                       VerticalAlignment="Center" DisplayMemberPath="Name" SelectionChanged="OnProfileSelectionChanged" />
-            <Button x:Name="RenameProfileBtn" x:Uid="ProfileRenameBtn" Grid.Column="3" MinHeight="40" MinWidth="40"
+            <Button x:Name="RenameProfileBtn" x:Uid="ProfileRenameBtn" Grid.Column="3" MinHeight="{StaticResource ControlMinHeight}" MinWidth="{StaticResource IconButtonMinWidth}"
                     VerticalAlignment="Center" Click="OnRenameProfile">
                 <FontIcon Glyph="&#xE70F;" FontSize="14" />
             </Button>
-            <Button x:Name="NewProfileBtn" x:Uid="ProfileNewBtn" Grid.Column="4" MinHeight="40" MinWidth="40"
+            <Button x:Name="NewProfileBtn" x:Uid="ProfileNewBtn" Grid.Column="4" MinHeight="{StaticResource ControlMinHeight}" MinWidth="{StaticResource IconButtonMinWidth}"
                     VerticalAlignment="Center" Click="OnNewProfile">
                 <FontIcon Glyph="&#xE710;" FontSize="14" />
             </Button>
-            <Button x:Name="DeleteProfileBtn" x:Uid="ProfileDeleteBtn" Grid.Column="5" MinHeight="40" MinWidth="40"
+            <Button x:Name="DeleteProfileBtn" x:Uid="ProfileDeleteBtn" Grid.Column="5" MinHeight="{StaticResource ControlMinHeight}" MinWidth="{StaticResource IconButtonMinWidth}"
                     VerticalAlignment="Center" Click="OnDeleteProfile">
                 <FontIcon Glyph="&#xE74D;" FontSize="14" />
             </Button>
@@ -98,9 +98,9 @@
 
                         <TextBox x:Name="DocSubjectBox" x:Uid="DetailsSubject" MaxLength="256" TextChanged="OnFieldTextChanged" />
                         <TextBox x:Name="DocKeywordsBox" x:Uid="KeywordsBox" MaxLength="256" TextChanged="OnFieldTextChanged" />
-                        <ComboBox x:Name="DocLangCombo" x:Uid="DetailsLang" HorizontalAlignment="Stretch" MinHeight="40"
+                        <ComboBox x:Name="DocLangCombo" x:Uid="DetailsLang" HorizontalAlignment="Stretch" MinHeight="{StaticResource ControlMinHeight}"
                                   DisplayMemberPath="Label" SelectionChanged="OnLanguageChanged" />
-                        <TextBox x:Name="DocLangCustomBox" x:Uid="DetailsLangCode" MaxLength="35" MinHeight="40"
+                        <TextBox x:Name="DocLangCustomBox" x:Uid="DetailsLangCode" MaxLength="35" MinHeight="{StaticResource ControlMinHeight}"
                                  Visibility="Collapsed" TextChanged="OnFieldTextChanged" />
 
                         <Expander x:Uid="ProfArchivalExpander" IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
@@ -149,7 +149,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="SaveDefaultFolderBox" x:Uid="ProfFolderPath" TextChanged="OnTemplateChanged" />
                             <Button x:Name="SaveBrowseFolderBtn" x:Uid="ProfBrowseSaveFolderBtn" Grid.Column="1" Content="…"
-                                    VerticalAlignment="Bottom" MinHeight="40" Click="OnBrowseSaveFolder" />
+                                    VerticalAlignment="Bottom" MinHeight="{StaticResource ControlMinHeight}" Click="OnBrowseSaveFolder" />
                             <ComboBox x:Name="SaveFolderTokenCombo" x:Uid="AddTokenCombo" Grid.Column="2" HorizontalAlignment="Stretch"
                                       SelectionChanged="OnInsertSaveFolderToken" />
                         </Grid>
@@ -173,7 +173,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="AutoSaveFolderBox" x:Uid="ProfAutoSaveFolder" TextChanged="OnTemplateChanged" />
                             <Button x:Name="AutoSaveBrowseBtn" x:Uid="ProfBrowseAutoSaveBtn" Grid.Column="1" Content="…"
-                                    VerticalAlignment="Bottom" MinHeight="40" Click="OnBrowseAutoSaveFolder" />
+                                    VerticalAlignment="Bottom" MinHeight="{StaticResource ControlMinHeight}" Click="OnBrowseAutoSaveFolder" />
                             <ComboBox x:Name="AutoSaveTokenCombo" x:Uid="AddTokenCombo" Grid.Column="2" HorizontalAlignment="Stretch"
                                       SelectionChanged="OnInsertAutoSaveToken" />
                         </Grid>
@@ -192,7 +192,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="HotFolderPathBox" x:Uid="ProfHotFolderPath" TextChanged="OnFieldModified" />
                             <Button x:Name="HotFolderBrowseBtn" x:Uid="ProfBrowseHotFolderBtn" Grid.Column="1" Content="…"
-                                    VerticalAlignment="Bottom" MinHeight="40" Click="OnBrowseHotFolder" />
+                                    VerticalAlignment="Bottom" MinHeight="{StaticResource ControlMinHeight}" Click="OnBrowseHotFolder" />
                         </Grid>
                     </StackPanel>
 
@@ -200,49 +200,49 @@
                     <StackPanel x:Name="PanelPdf" Spacing="12" Visibility="Collapsed">
                         <TextBlock x:Uid="ProfPdfHeading" AutomationProperties.HeadingLevel="Level2"
                                    Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
-                    <TextBlock x:Uid="ProfPdfSecGeneral" AutomationProperties.HeadingLevel="Level3" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                    <StackPanel Spacing="14">
-                                    <CheckBox x:Name="PdfACheck" x:Uid="DetailsPdfA"
-                                              Checked="OnPdfAChanged" Unchecked="OnPdfAChanged" />
-                                    <ComboBox x:Name="PdfALevelCombo" x:Uid="PdfALevelCombo" HorizontalAlignment="Stretch" DisplayMemberPath="Label"
-                                              SelectionChanged="OnFieldSelectionChanged" />
-                                    <ComboBox x:Name="PdfColorModelCombo" x:Uid="ProfPdfColorModel" HorizontalAlignment="Stretch" DisplayMemberPath="Label"
-                                              SelectionChanged="OnFieldSelectionChanged" />
-                                    <CheckBox x:Name="PdfNormalizeA4Check" x:Uid="ProfPdfNormalizeA4"
-                                              Checked="OnFieldModified" Unchecked="OnFieldModified" />
+                        <TextBlock x:Uid="ProfPdfSecGeneral" AutomationProperties.HeadingLevel="Level3" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <StackPanel Spacing="14">
+                            <CheckBox x:Name="PdfACheck" x:Uid="DetailsPdfA"
+                                      Checked="OnPdfAChanged" Unchecked="OnPdfAChanged" />
+                            <ComboBox x:Name="PdfALevelCombo" x:Uid="PdfALevelCombo" HorizontalAlignment="Stretch" DisplayMemberPath="Label"
+                                      SelectionChanged="OnFieldSelectionChanged" />
+                            <ComboBox x:Name="PdfColorModelCombo" x:Uid="ProfPdfColorModel" HorizontalAlignment="Stretch" DisplayMemberPath="Label"
+                                      SelectionChanged="OnFieldSelectionChanged" />
+                            <CheckBox x:Name="PdfNormalizeA4Check" x:Uid="ProfPdfNormalizeA4"
+                                      Checked="OnFieldModified" Unchecked="OnFieldModified" />
+                        </StackPanel>
+                        <TextBlock x:Uid="ProfPdfSecSecurity" AutomationProperties.HeadingLevel="Level3" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
+                        <StackPanel Spacing="12">
+                            <InfoBar x:Name="PdfASecurityConflictBar" x:Uid="ProfSecPdfAConflict"
+                                     Severity="Warning" IsClosable="False" IsOpen="False" Visibility="Collapsed" />
+                            <CheckBox x:Name="SecEncryptCheck" x:Uid="ProfSecEncrypt"
+                                      Checked="OnSecurityToggle" Unchecked="OnSecurityToggle" />
+                            <CheckBox x:Name="SecRequireOpenPwdCheck" x:Uid="ProfSecRequireOpenPwd"
+                                      Checked="OnSecurityToggle" Unchecked="OnSecurityToggle" />
+                            <PasswordBox x:Name="SecUserPasswordBox" x:Uid="ProfSecUserPwd" PasswordChanged="OnPasswordChanged" />
+                            <PasswordBox x:Name="SecOwnerPasswordBox" x:Uid="ProfSecOwnerPwd" PasswordChanged="OnPasswordChanged" />
+                            <ComboBox x:Name="SecLevelCombo" x:Uid="ProfSecLevel" HorizontalAlignment="Stretch" DisplayMemberPath="Label"
+                                      SelectionChanged="OnFieldSelectionChanged" />
+                            <TextBlock x:Uid="ProfSecPermissions" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,4,0,0" />
+                            <Grid ColumnSpacing="16" RowSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="4">
+                                    <CheckBox x:Name="SecAllowCopyCheck" x:Uid="ProfSecAllowCopy" Checked="OnFieldModified" Unchecked="OnFieldModified" />
+                                    <CheckBox x:Name="SecAllowPrintCheck" x:Uid="ProfSecAllowPrint" Checked="OnFieldModified" Unchecked="OnFieldModified" />
+                                    <CheckBox x:Name="SecRestrictLowQualityCheck" x:Uid="ProfSecRestrictLowQ" Checked="OnFieldModified" Unchecked="OnFieldModified" />
+                                    <CheckBox x:Name="SecAllowScreenReadersCheck" x:Uid="ProfSecAllowScreen" Checked="OnFieldModified" Unchecked="OnFieldModified" />
                                 </StackPanel>
-                    <TextBlock x:Uid="ProfPdfSecSecurity" AutomationProperties.HeadingLevel="Level3" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,16,0,0" />
-                    <StackPanel Spacing="12">
-                                    <InfoBar x:Name="PdfASecurityConflictBar" x:Uid="ProfSecPdfAConflict"
-                                             Severity="Warning" IsClosable="False" IsOpen="False" Visibility="Collapsed" />
-                                    <CheckBox x:Name="SecEncryptCheck" x:Uid="ProfSecEncrypt"
-                                              Checked="OnSecurityToggle" Unchecked="OnSecurityToggle" />
-                                    <CheckBox x:Name="SecRequireOpenPwdCheck" x:Uid="ProfSecRequireOpenPwd"
-                                              Checked="OnSecurityToggle" Unchecked="OnSecurityToggle" />
-                                    <PasswordBox x:Name="SecUserPasswordBox" x:Uid="ProfSecUserPwd" PasswordChanged="OnPasswordChanged" />
-                                    <PasswordBox x:Name="SecOwnerPasswordBox" x:Uid="ProfSecOwnerPwd" PasswordChanged="OnPasswordChanged" />
-                                    <ComboBox x:Name="SecLevelCombo" x:Uid="ProfSecLevel" HorizontalAlignment="Stretch" DisplayMemberPath="Label"
-                                              SelectionChanged="OnFieldSelectionChanged" />
-                                    <TextBlock x:Uid="ProfSecPermissions" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,4,0,0" />
-                                    <Grid ColumnSpacing="16" RowSpacing="4">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Spacing="4">
-                                            <CheckBox x:Name="SecAllowCopyCheck" x:Uid="ProfSecAllowCopy" Checked="OnFieldModified" Unchecked="OnFieldModified" />
-                                            <CheckBox x:Name="SecAllowPrintCheck" x:Uid="ProfSecAllowPrint" Checked="OnFieldModified" Unchecked="OnFieldModified" />
-                                            <CheckBox x:Name="SecRestrictLowQualityCheck" x:Uid="ProfSecRestrictLowQ" Checked="OnFieldModified" Unchecked="OnFieldModified" />
-                                            <CheckBox x:Name="SecAllowScreenReadersCheck" x:Uid="ProfSecAllowScreen" Checked="OnFieldModified" Unchecked="OnFieldModified" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="1" Spacing="4">
-                                            <CheckBox x:Name="SecAllowEditCheck" x:Uid="ProfSecAllowEdit" Checked="OnFieldModified" Unchecked="OnFieldModified" />
-                                            <CheckBox x:Name="SecAllowCommentsCheck" x:Uid="ProfSecAllowComments" Checked="OnFieldModified" Unchecked="OnFieldModified" />
-                                            <CheckBox x:Name="SecAllowFormsCheck" x:Uid="ProfSecAllowForms" Checked="OnFieldModified" Unchecked="OnFieldModified" />
-                                            <CheckBox x:Name="SecAllowAssemblyCheck" x:Uid="ProfSecAllowAssembly" Checked="OnFieldModified" Unchecked="OnFieldModified" />
-                                        </StackPanel>
-                                    </Grid>
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <CheckBox x:Name="SecAllowEditCheck" x:Uid="ProfSecAllowEdit" Checked="OnFieldModified" Unchecked="OnFieldModified" />
+                                    <CheckBox x:Name="SecAllowCommentsCheck" x:Uid="ProfSecAllowComments" Checked="OnFieldModified" Unchecked="OnFieldModified" />
+                                    <CheckBox x:Name="SecAllowFormsCheck" x:Uid="ProfSecAllowForms" Checked="OnFieldModified" Unchecked="OnFieldModified" />
+                                    <CheckBox x:Name="SecAllowAssemblyCheck" x:Uid="ProfSecAllowAssembly" Checked="OnFieldModified" Unchecked="OnFieldModified" />
                                 </StackPanel>
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- 5. OCR -->
@@ -273,9 +273,9 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button x:Uid="ApplyButton" Grid.Column="1" MinWidth="96" MinHeight="40"
+            <Button x:Uid="ApplyButton" Grid.Column="1" MinWidth="{StaticResource ActionButtonMinWidth}" MinHeight="{StaticResource ControlMinHeight}"
                     Style="{StaticResource AccentButtonStyle}" Click="OnSaveAndClose" />
-            <Button x:Uid="CancelButton" Grid.Column="2" MinWidth="96" MinHeight="40"
+            <Button x:Uid="CancelButton" Grid.Column="2" MinWidth="{StaticResource ActionButtonMinWidth}" MinHeight="{StaticResource ControlMinHeight}"
                     Click="OnCancel">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="Escape" />

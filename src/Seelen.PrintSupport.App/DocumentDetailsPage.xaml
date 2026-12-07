@@ -5,7 +5,7 @@
     Background="Transparent">
 
     <!-- Same skeleton as the print preferences page: heading, scrolling sections, error bar, pinned actions. -->
-    <Grid Padding="20,0,20,16" RowSpacing="8">
+    <Grid Padding="{StaticResource PagePadding}" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" MinHeight="48" />
             <RowDefinition Height="*" />
@@ -22,26 +22,26 @@
 
         <!-- The scrollbar sits in the page's right gutter, so content edges line up with the footer. -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsTabStop="False" Margin="0,0,-16,0">
-            <StackPanel Spacing="24" Padding="0,8,16,8" MaxWidth="720" HorizontalAlignment="Left">
-                <ComboBox x:Name="ProfileCombo" x:Uid="DetailsProfile" HorizontalAlignment="Stretch" MinHeight="40"
+            <StackPanel Spacing="24" Padding="0,8,16,8" MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Left">
+                <ComboBox x:Name="ProfileCombo" x:Uid="DetailsProfile" HorizontalAlignment="Stretch" MinHeight="{StaticResource ControlMinHeight}"
                           DisplayMemberPath="Name" SelectionChanged="OnProfileChanged" Visibility="Collapsed" />
 
                 <StackPanel Spacing="8">
                     <TextBlock x:Uid="DetailsSecIdentification" AutomationProperties.HeadingLevel="Level2"
                                Style="{StaticResource SectionHeadingTextStyle}" />
-                    <TextBox x:Name="TitleBox" x:Uid="DetailsTitle" MaxLength="256" MinHeight="40" />
-                    <ComboBox x:Name="LanguageCombo" x:Uid="DetailsLang" HorizontalAlignment="Stretch" MinHeight="40"
+                    <TextBox x:Name="TitleBox" x:Uid="DetailsTitle" MaxLength="256" MinHeight="{StaticResource ControlMinHeight}" />
+                    <ComboBox x:Name="LanguageCombo" x:Uid="DetailsLang" HorizontalAlignment="Stretch" MinHeight="{StaticResource ControlMinHeight}"
                               DisplayMemberPath="Label" SelectionChanged="OnLanguageChanged" />
-                    <TextBox x:Name="LanguageBox" x:Uid="DetailsLangCode" MaxLength="35" MinHeight="40"
+                    <TextBox x:Name="LanguageBox" x:Uid="DetailsLangCode" MaxLength="35" MinHeight="{StaticResource ControlMinHeight}"
                              Visibility="Collapsed" />
                 </StackPanel>
 
                 <StackPanel Spacing="8">
                     <TextBlock x:Uid="DetailsSecDescription" AutomationProperties.HeadingLevel="Level2"
                                Style="{StaticResource SectionHeadingTextStyle}" />
-                    <TextBox x:Name="SubjectBox" x:Uid="DetailsSubject" MaxLength="256" MinHeight="40" />
+                    <TextBox x:Name="SubjectBox" x:Uid="DetailsSubject" MaxLength="256" MinHeight="{StaticResource ControlMinHeight}" />
                     <StackPanel Spacing="4">
-                        <TextBox x:Name="AuthorBox" x:Uid="DetailsAuthor" MaxLength="128" MinHeight="40" />
+                        <TextBox x:Name="AuthorBox" x:Uid="DetailsAuthor" MaxLength="128" MinHeight="{StaticResource ControlMinHeight}" />
                         <TextBlock x:Uid="DetailsAuthorHint" TextWrapping="Wrap"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </StackPanel>
@@ -64,13 +64,13 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button x:Name="CancelButton" x:Uid="DetailsCancel" Grid.Column="1" MinHeight="40" MinWidth="88"
+            <Button x:Name="CancelButton" x:Uid="DetailsCancel" Grid.Column="1" MinHeight="{StaticResource ControlMinHeight}" MinWidth="88"
                     Click="OnCancel">
                 <Button.KeyboardAccelerators>
                     <KeyboardAccelerator Key="Escape" />
                 </Button.KeyboardAccelerators>
             </Button>
-            <Button x:Name="ContinueButton" x:Uid="DetailsContinue" Grid.Column="2" MinHeight="40" MinWidth="88"
+            <Button x:Name="ContinueButton" x:Uid="DetailsContinue" Grid.Column="2" MinHeight="{StaticResource ControlMinHeight}" MinWidth="88"
                     Style="{StaticResource AccentButtonStyle}" Click="OnContinue" />
         </Grid>
     </Grid>

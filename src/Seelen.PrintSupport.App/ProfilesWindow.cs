@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -24,6 +24,7 @@ internal sealed partial class ProfilesWindow : Window
         _page = new ProfilesPage(() => { _allowClose = true; Close(); }, () => WindowNative.GetWindowHandle(this));
         Content = _page;
         SetTitleBar(_page.DragRegion);
+        TitleBarInsets.Apply(this, _page.DragRegion);
         Title = Res.Get("ProfilesWindowTitle");
 
         var hwnd = WindowNative.GetWindowHandle(this);

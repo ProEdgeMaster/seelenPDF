@@ -292,4 +292,6 @@
   <data name="ProfBrowseSaveFolderBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Browse save folder template</value></data>
   <data name="ProfBrowseHotFolderBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Browse watched folder</value></data>
   <data name="ProfBrowseHotFolderBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Browse watched folder</value></data>
+  <data name="AutoRouteToggle.Header" xml:space="preserve"><value>Send to Seelen Workspace</value></data>
+  <data name="WatermarkToggle.Header" xml:space="preserve"><value>Add a watermark</value></data>
 </root>
