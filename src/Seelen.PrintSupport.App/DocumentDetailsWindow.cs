@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -22,6 +22,7 @@ internal sealed partial class DocumentDetailsWindow : Window
         var page = new DocumentDetailsPage(start, Answer);
         Content = page;
         SetTitleBar(page.DragRegion);
+        TitleBarInsets.Apply(this, page.DragRegion);
         Title = Res.Get("DetailsWindowTitle");
 
         var hwnd = WindowNative.GetWindowHandle(this);

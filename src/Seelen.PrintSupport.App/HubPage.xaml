@@ -1,4 +1,4 @@
-<Page
+﻿<Page
     x:Class="Seelen.PrintSupport.App.HubPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -20,7 +20,7 @@
                       AutomationProperties.AccessibilityView="Raw" />
             <TextBlock x:Uid="HubTitleBar" VerticalAlignment="Center"
                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                       Style="{StaticResource CaptionTextBlockStyle}" />
+                       Style="{StaticResource BodyStrongTextBlockStyle}" />
         </StackPanel>
 
         <!-- Main onboarding content -->
@@ -53,18 +53,18 @@
             </Grid.ColumnDefinitions>
 
             <Button x:Name="AboutBtn" x:Uid="HubAboutBtn" Grid.Column="0"
-                    MinWidth="36" MinHeight="36" Padding="8"
+                    MinWidth="{StaticResource IconButtonMinWidth}" MinHeight="{StaticResource ControlMinHeight}" Padding="8"
                     Click="OnAboutClick">
                 <FontIcon Glyph="&#xE946;" FontSize="16" />
             </Button>
 
             <Button x:Name="HelpBtn" x:Uid="HubHelpBtn" Grid.Column="1"
-                    MinWidth="36" MinHeight="36" Padding="8"
+                    MinWidth="{StaticResource IconButtonMinWidth}" MinHeight="{StaticResource ControlMinHeight}" Padding="8"
                     Click="OnHelpClick">
                 <FontIcon Glyph="&#xE897;" FontSize="16" />
             </Button>
 
-            <Button x:Name="AppOptionsBtn" Grid.Column="3" MinHeight="36" Padding="14,6"
+            <Button x:Name="AppOptionsBtn" Grid.Column="3" MinHeight="{StaticResource ControlMinHeight}" Padding="14,6"
                     Click="OnAppOptionsClick">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon Glyph="&#xE713;" FontSize="16" AutomationProperties.AccessibilityView="Raw" />
@@ -72,7 +72,7 @@
                 </StackPanel>
             </Button>
 
-            <Button x:Name="ProfileOptionsBtn" Grid.Column="4" MinHeight="36" Padding="14,6"
+            <Button x:Name="ProfileOptionsBtn" Grid.Column="4" MinHeight="{StaticResource ControlMinHeight}" Padding="14,6"
                     Style="{StaticResource AccentButtonStyle}"
                     Click="OnProfileOptionsClick">
                 <StackPanel Orientation="Horizontal" Spacing="8">

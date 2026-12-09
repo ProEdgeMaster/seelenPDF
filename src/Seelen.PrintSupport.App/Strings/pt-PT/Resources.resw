@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
@@ -182,8 +182,8 @@
   <data name="ProfArchProcess.Header" xml:space="preserve"><value>N.º de processo / registo</value></data>
   <data name="ProfArchType.Header" xml:space="preserve"><value>Tipologia documental</value></data>
   <data name="ProfAutoSaveSidecar.Content" xml:space="preserve"><value>Gerar ficheiro sidecar OAIS (.metadata.json com SHA-256)</value></data>
-  <data name="ProfPdfTabGeneral.Header" xml:space="preserve"><value>Geral</value></data>
-  <data name="ProfPdfTabSecurity.Header" xml:space="preserve"><value>Segurança</value></data>
+  <data name="ProfPdfSecGeneral.Text" xml:space="preserve"><value>Geral</value></data>
+  <data name="ProfPdfSecSecurity.Text" xml:space="preserve"><value>Segurança</value></data>
   <data name="ProfSecPdfAConflict.Message" xml:space="preserve"><value>A norma ISO 19005 (PDF/A) proíbe encriptação por palavra-passe. Desative o PDF/A para configurar segurança.</value></data>
   <data name="ProfSecEncrypt.Content" xml:space="preserve"><value>Encriptar documento PDF para proteger os conteúdos</value></data>
   <data name="ProfSecRequireOpenPwd.Content" xml:space="preserve"><value>Exigir uma palavra-passe para abrir o documento PDF</value></data>
@@ -286,4 +286,13 @@
   <data name="ProfHotFolderPath.PlaceholderText" xml:space="preserve"><value>Ex.: C:\SeelenHotFolder\Entrada</value></data>
   <data name="ProfErrHotFolderInvalid" xml:space="preserve"><value>Indique uma pasta válida para vigiar no Hot Folder.</value></data>
   <data name="ProfErrHotFolderLoop" xml:space="preserve"><value>A pasta do Hot Folder não pode ser igual nem estar dentro da pasta de saída da Gravação automática.</value></data>
+  <data name="ProfBrowseAutoSaveBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Procurar pasta de destino da gravação automática</value></data>
+  <data name="ProfBrowseAutoSaveBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Procurar pasta de destino da gravação automática</value></data>
+  <data name="ProfBrowseSaveFolderBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Procurar pasta de modelos de gravação</value></data>
+  <data name="ProfBrowseSaveFolderBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Procurar pasta de modelos de gravação</value></data>
+  <data name="ProfBrowseHotFolderBtn.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Procurar pasta vigiada</value></data>
+  <data name="ProfBrowseHotFolderBtn.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Procurar pasta vigiada</value></data>
+  <data name="SettingLockedByOrg.Text" xml:space="preserve"><value>Definido pela sua organização</value></data>
+  <data name="CancelButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Cancelar (Esc)</value></data>
+  <data name="ApplyButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Aplicar (Ctrl+Enter)</value></data>
 </root>
