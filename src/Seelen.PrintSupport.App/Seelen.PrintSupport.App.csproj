@@ -17,7 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.*" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.*" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.*" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.*" />
     <!-- Transitive via iText (signature module, unused). It ships the same DLL under lib and runtimes, which MSIX rejects. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" ExcludeAssets="runtime" />
