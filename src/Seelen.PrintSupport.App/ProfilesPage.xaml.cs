@@ -161,6 +161,8 @@ internal sealed partial class ProfilesPage : Page
             AutoSaveBrowseBtn.IsEnabled = !_effective.IsLocked(SettingKeys.WorkspaceFolder);
             AutoSaveSidecarCheck.IsChecked = arch.EmitOaisSidecar;
             AutoSaveSidecarCheck.IsEnabled = !_effective.IsLocked(SettingKeys.EmitOaisSidecar);
+            HotFolderEnabledCheck.IsChecked = p.AutoSave.HotFolderEnabled;
+            HotFolderPathBox.Text = p.AutoSave.HotFolderPath;
 
             // PDF General
             PdfACheck.IsChecked = p.Pdf.PdfA;
@@ -168,6 +170,7 @@ internal sealed partial class ProfilesPage : Page
             PdfALevelCombo.SelectedItem = _pdfALevels.FirstOrDefault(c => c.Key == p.Pdf.PdfALevel.ToString()) ?? _pdfALevels[0];
             PdfALevelCombo.IsEnabled = !_effective.IsLocked(SettingKeys.PdfALevel);
             PdfColorModelCombo.SelectedItem = _colorModels.FirstOrDefault(c => c.Key == p.Pdf.ColorModel.ToString()) ?? _colorModels[0];
+            PdfNormalizeA4Check.IsChecked = p.Pdf.NormalizeToA4;
 
             // PDF Security
             var sec = p.EffectiveSecurity;
@@ -190,6 +193,7 @@ internal sealed partial class ProfilesPage : Page
             OcrEnabledCheck.IsChecked = ocr.Enabled;
             OcrEnabledCheck.IsEnabled = !_effective.IsLocked(SettingKeys.OcrEnabled);
             OcrSkipTextCheck.IsChecked = ocr.SkipPagesWithText;
+            OcrAccurateAlignmentCheck.IsChecked = ocr.AccurateTextAlignment;
             OcrLangBox.Text = ocr.Language;
 
             bool canChangeProfile = !_effective.IsLocked(SettingKeys.DefaultProfileId)
@@ -201,6 +205,7 @@ internal sealed partial class ProfilesPage : Page
 
             UpdateSaveFolderEnabled();
             UpdateAutoSaveEnabled();
+            UpdateHotFolderEnabled();
             UpdateSecurityEnabled();
             UpdateOcrEnabled();
             UpdatePreviews();
@@ -259,8 +264,10 @@ internal sealed partial class ProfilesPage : Page
             AutoSave = new AutoSaveProfileOptions(
                 AutoSaveEnabledCheck.IsChecked == true,
                 AutoSaveUniqueCheck.IsChecked == true,
-                AutoSaveFolderBox.Text),
-            Pdf = new PdfGeneralOptions(pdfA, lvl, colorModel),
+                AutoSaveFolderBox.Text,
+                HotFolderEnabledCheck.IsChecked == true,
+                HotFolderPathBox.Text.Trim()),
+            Pdf = new PdfGeneralOptions(pdfA, lvl, colorModel, PdfNormalizeA4Check.IsChecked == true),
             Security = new PdfSecurityOptions(
                 Encrypt: !pdfA && SecEncryptCheck.IsChecked == true,
                 EncryptionLevel: secLvl,
@@ -278,7 +285,8 @@ internal sealed partial class ProfilesPage : Page
             Ocr = new OcrProfileOptions(
                 Enabled: OcrEnabledCheck.IsChecked == true,
                 Language: DocumentMetadata.NormalizeLanguage(OcrLangBox.Text),
-                SkipPagesWithText: OcrSkipTextCheck.IsChecked == true),
+                SkipPagesWithText: OcrSkipTextCheck.IsChecked == true,
+                AccurateTextAlignment: OcrAccurateAlignmentCheck.IsChecked == true),
             Archival = new ArchivalProfileOptions(
                 ClassificationCode: ArchivalClassificationBox.Text.Trim(),
                 OrganizationalUnit: ArchivalOrgUnitBox.Text.Trim(),
@@ -460,6 +468,12 @@ internal sealed partial class ProfilesPage : Page
         if (!_loading) { _dirty = true; ErrorBar.IsOpen = false; }
     }
 
+    private void OnHotFolderToggle(object sender, RoutedEventArgs e)
+    {
+        UpdateHotFolderEnabled();
+        if (!_loading) { _dirty = true; ErrorBar.IsOpen = false; }
+    }
+
     private void UpdateSaveFolderEnabled()
     {
         bool on = SaveUseDefaultFolderCheck.IsChecked == true;
@@ -476,6 +490,13 @@ internal sealed partial class ProfilesPage : Page
         AutoSaveFolderBox.IsEnabled = on && folderUnlocked;
         AutoSaveBrowseBtn.IsEnabled = on && folderUnlocked;
         AutoSaveTokenCombo.IsEnabled = on && folderUnlocked;
+    }
+
+    private void UpdateHotFolderEnabled()
+    {
+        bool on = HotFolderEnabledCheck.IsChecked == true;
+        HotFolderPathBox.IsEnabled = on;
+        HotFolderBrowseBtn.IsEnabled = on;
     }
 
     private void UpdateSecurityEnabled()
@@ -504,6 +525,7 @@ internal sealed partial class ProfilesPage : Page
     {
         bool on = OcrEnabledCheck.IsChecked == true;
         OcrSkipTextCheck.IsEnabled = on;
+        OcrAccurateAlignmentCheck.IsEnabled = on;
         OcrLangBox.IsEnabled = on;
     }
 
@@ -553,6 +575,12 @@ internal sealed partial class ProfilesPage : Page
         if (path is not null) AutoSaveFolderBox.Text = path;
     }
 
+    private async void OnBrowseHotFolder(object sender, RoutedEventArgs e)
+    {
+        var path = await PickFolderAsync();
+        if (path is not null) HotFolderPathBox.Text = path;
+    }
+
     private async Task<string?> PickFolderAsync()
     {
         var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
@@ -590,6 +618,30 @@ internal sealed partial class ProfilesPage : Page
                 ErrorBar.IsOpen = true;
                 SelectSection("autosave");
                 AutoSaveFolderBox.Focus(FocusState.Programmatic);
+                return false;
+            }
+        }
+
+        if (HotFolderEnabledCheck.IsChecked == true)
+        {
+            var hotText = HotFolderPathBox.Text;
+            if (string.IsNullOrWhiteSpace(hotText) || TemplateEngine.ResolveFolder(hotText, new TemplateContext("Sample")) is null)
+            {
+                ErrorBar.Message = Res.Get("ProfErrHotFolderInvalid");
+                ErrorBar.IsOpen = true;
+                SelectSection("autosave");
+                HotFolderPathBox.Focus(FocusState.Programmatic);
+                return false;
+            }
+            var outTemplate = string.IsNullOrWhiteSpace(AutoSaveFolderBox.Text)
+                ? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+                : AutoSaveFolderBox.Text;
+            if (TemplateEngine.IsHotFolderOutputConflict(hotText, outTemplate))
+            {
+                ErrorBar.Message = Res.Get("ProfErrHotFolderLoop");
+                ErrorBar.IsOpen = true;
+                SelectSection("autosave");
+                HotFolderPathBox.Focus(FocusState.Programmatic);
                 return false;
             }
         }

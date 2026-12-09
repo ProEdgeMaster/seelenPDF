@@ -8,7 +8,7 @@ using Seelen.PrintSupport.Core.Workflow;
 namespace Seelen.PrintSupport.App;
 
 /// <summary>Outcome of saving one pending PDF.</summary>
-public sealed record SaveOutcome(bool Saved, string? Location, string? Error);
+public sealed record SaveOutcome(bool Saved, string? Location, string? Error, string? Notice = null);
 
 /// <summary>
 /// Hand-off from the short-lived job UI instance to the resident tray instance.

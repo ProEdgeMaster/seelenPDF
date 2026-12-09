@@ -202,10 +202,13 @@
   <data name="ProfOcrHeading.Text" xml:space="preserve"><value>OCR Automático</value></data>
   <data name="ProfOcrEnable.Content" xml:space="preserve"><value>Ativar OCR automático</value></data>
   <data name="ProfOcrSkipText.Content" xml:space="preserve"><value>Ignorar páginas que já têm texto selecionável</value></data>
+  <data name="ProfOcrAccurateAlignment.Content" xml:space="preserve"><value>Corrigir escala, rotação e CropBox no alinhamento da camada de texto</value></data>
+  <data name="ToastOcrLanguageFallbackNotice" xml:space="preserve"><value>Idioma OCR '{0}' não instalado no Windows; usado '{1}'.</value></data>
   <data name="ProfOcrLang.Header" xml:space="preserve"><value>Código de idioma OCR (ex.: pt-PT; vazio = seguir documento/Windows)</value></data>
   <data name="ProfOcrHint.Text" xml:space="preserve"><value>Adiciona uma camada de texto pesquisável às páginas digitalizadas em todos os PDF gerados. Quando a conversão para PDF/A estiver ativa, o OCR é executado antes do arquivo PDF/A.</value></data>
   <data name="ProfPdfColorModel.Header" xml:space="preserve"><value>Modelo de cor</value></data>
   <data name="ProfPdfColorGray" xml:space="preserve"><value>Escala de cinzentos</value></data>
+  <data name="ProfPdfNormalizeA4.Content" xml:space="preserve"><value>Normalizar páginas para ISO A4 (210 × 297 mm)</value></data>
   <data name="SecAppPreferences.Text" xml:space="preserve"><value>Preferências da Aplicação</value></data>
   <data name="SecAppearanceSub.Text" xml:space="preserve"><value>Aparência e Comportamento</value></data>
   <data name="AppThemeCombo.Header" xml:space="preserve"><value>Tema da aplicação</value></data>
@@ -275,4 +278,12 @@
   <data name="BusyProgressBar.AutomationProperties.Name" xml:space="preserve"><value>A processar pedido</value></data>
   <data name="PrinterProfileAutomation" xml:space="preserve"><value>Perfil predefinido para {0}</value></data>
   <data name="PrinterRemoveAutomation" xml:space="preserve"><value>Remover impressora {0}</value></data>
+  <data name="ToastPdfaFallbackNotice" xml:space="preserve"><value>Guardado como {1} ({0} requer mapeamento Unicode em todo o texto).</value></data>
+  <data name="ToastPdfaSkippedNotice" xml:space="preserve"><value>Guardado como PDF normal (não foi possível converter para {0}).</value></data>
+  <data name="ProfHotFolderHeading.Text" xml:space="preserve"><value>Hot Folder (pasta vigiada)</value></data>
+  <data name="ProfHotFolderEnable.Content" xml:space="preserve"><value>Vigiar uma pasta e converter ficheiros PDF, PS ou XPS com este perfil</value></data>
+  <data name="ProfHotFolderPath.Header" xml:space="preserve"><value>Pasta vigiada</value></data>
+  <data name="ProfHotFolderPath.PlaceholderText" xml:space="preserve"><value>Ex.: C:\SeelenHotFolder\Entrada</value></data>
+  <data name="ProfErrHotFolderInvalid" xml:space="preserve"><value>Indique uma pasta válida para vigiar no Hot Folder.</value></data>
+  <data name="ProfErrHotFolderLoop" xml:space="preserve"><value>A pasta do Hot Folder não pode ser igual nem estar dentro da pasta de saída da Gravação automática.</value></data>
 </root>

@@ -26,6 +26,7 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
     private AppOptionsWindow? _appOptionsWindow;
     private HubWindow? _hubWindow;
     private SeelenIppServer? _ipp;
+    private HotFolderWatcher? _hotFolders;
     private string? _lastSaved;
     private bool _exiting;
     private int _openDialogs;
@@ -48,6 +49,7 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         _prompter = prompter;
 
         StartIpp(prompter);
+        StartHotFolders();
         PendingSaveStore.PurgeStale(PendingSaveStore.DefaultDir, TimeSpan.FromMinutes(15));
         _progressPresenter = new WindowProgressPresenter(ui);
         _ = JobProgressIpc.ListenAsync(p => _progressPresenter?.ShowOrUpdate(p, () => { }), _cts.Token);
@@ -57,7 +59,9 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
                 await _progressPresenter.CloseAllAsync().ConfigureAwait(false);
             var note = PendingSaveStore.TakeNote(pdf.Path);
             var outcome = await SaveCoordinator.SaveAsync(prompter, title, pdf, _cts.Token, _progressPresenter).ConfigureAwait(false);
-            if (outcome.Saved && outcome.Location is not null) OnSaved(outcome.Location, note);
+            var toastNote = string.IsNullOrWhiteSpace(outcome.Notice) ? note
+                : string.IsNullOrWhiteSpace(note) ? outcome.Notice : $"{outcome.Notice} ({note})";
+            if (outcome.Saved && outcome.Location is not null) OnSaved(outcome.Location, toastNote);
             return outcome;
         }, _cts.Token);
         VirtualPrinterInstaller.Diag("Tray started");
@@ -106,7 +110,11 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         if (!ui.HasThreadAccess) { ui.TryEnqueue(OpenProfiles); return; }
         if (_exiting) return;
         if (_profilesWindow is null)
-            _profilesWindow = new ProfilesWindow(() => _profilesWindow = null);
+            _profilesWindow = new ProfilesWindow(() =>
+            {
+                _profilesWindow = null;
+                _hotFolders?.StartOrReload();
+            });
         _profilesWindow.ShowAndActivate();
     }
 
@@ -137,6 +145,21 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         catch (Exception ex)
         {
             VirtualPrinterInstaller.Diag("IPP endpoint failed: " + ex.GetType().Name + " " + ex.Message);
+        }
+    }
+
+    private void StartHotFolders()
+    {
+        try
+        {
+            var staging = Path.Combine(Windows.Storage.ApplicationData.Current.LocalCacheFolder.Path, "hotfolder-staging");
+            PdfStager.PurgeStale(staging, TimeSpan.FromHours(24));
+            _hotFolders = new HotFolderWatcher(staging, (path, note) => OnSaved(path, note));
+            _hotFolders.StartOrReload();
+        }
+        catch (Exception ex)
+        {
+            VirtualPrinterInstaller.Diag("HotFolder start failed: " + ex.GetType().Name + " " + ex.Message);
         }
     }
 
@@ -226,6 +249,8 @@ internal sealed class TrayHost(DispatcherQueue ui) : IDisposable
         _cts.Dispose();
         var ipp = Interlocked.Exchange(ref _ipp, null);
         if (ipp is not null) _ = Task.Run(async () => { try { await ipp.DisposeAsync(); } catch (Exception) { } });
+        var hf = Interlocked.Exchange(ref _hotFolders, null);
+        if (hf is not null) _ = Task.Run(async () => { try { await hf.DisposeAsync(); } catch (Exception) { } });
         _tray?.Dispose();
         _tray = null;
     }

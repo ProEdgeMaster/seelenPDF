@@ -251,6 +251,74 @@ public sealed partial class GhostscriptPdfaConverter(string root, string workDir
         }
     }
 
+    /// <summary>
+    /// Normalizes all pages to ISO A4 (210 x 297 mm, 595.28 x 841.89 pt) using -dPDFFitPage.
+    /// Skips Ghostscript when every page is already within 2 pt of ISO A4 (portrait or landscape).
+    /// </summary>
+    public async Task<PdfArchiveResult> NormalizeToA4Async(string input, string output, CancellationToken ct)
+    {
+        if (IsAlreadyIsoA4(input))
+            return PdfArchiveResult.NotApplied("Already ISO A4");
+
+        var guard = ValidatePreconditions();
+        if (guard is not null) return guard;
+
+        var job = Path.Combine(workDir, "gs-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(job);
+        try
+        {
+            var threads = Math.Clamp(Environment.ProcessorCount, 2, 8).ToString(CultureInfo.InvariantCulture);
+            var args = new[]
+            {
+                "-dBATCH", "-dNOPAUSE", "-dQUIET", "-dSAFER",
+                "-sDEVICE=pdfwrite",
+                "-dCompatibilityLevel=1.7",
+                "-sPAPERSIZE=a4",
+                "-dFIXEDMEDIA",
+                "-dPDFFitPage",
+                $"-dNumRenderingThreads={threads}", "-dBufferSpace=67108864",
+                "-dDetectDuplicateImages=true", "-dCompressFonts=true",
+                $"-sOutputFile={output}", input,
+            };
+            return await RunGhostscriptAsync(job, output, args, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            try { Directory.Delete(job, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private static bool IsAlreadyIsoA4(string pdfPath)
+    {
+        const float a4W = 595.28f;
+        const float a4H = 841.89f;
+        const float tolerancePt = 2.0f;
+
+        try
+        {
+            using var reader = new iText.Kernel.Pdf.PdfReader(pdfPath);
+            using var doc = new iText.Kernel.Pdf.PdfDocument(reader);
+            int pages = doc.GetNumberOfPages();
+            if (pages == 0) return true;
+
+            for (int i = 1; i <= pages; i++)
+            {
+                var box = doc.GetPage(i).GetPageSizeWithRotation();
+                float w = box.GetWidth();
+                float h = box.GetHeight();
+                bool portraitA4 = Math.Abs(w - a4W) <= tolerancePt && Math.Abs(h - a4H) <= tolerancePt;
+                bool landscapeA4 = Math.Abs(w - a4H) <= tolerancePt && Math.Abs(h - a4W) <= tolerancePt;
+                if (!portraitA4 && !landscapeA4)
+                    return false;
+            }
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     private PdfArchiveResult? ValidatePreconditions()
     {
         if (!IsAvailable) return PdfArchiveResult.NotApplied("the PDF/A converter is not available");

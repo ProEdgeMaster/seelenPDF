@@ -178,6 +178,20 @@
                         <TextBox x:Name="AutoSavePreviewBox" x:Uid="ProfAutoSavePreview" IsReadOnly="True" />
                         <CheckBox x:Name="AutoSaveSidecarCheck" x:Uid="ProfAutoSaveSidecar"
                                   Checked="OnFieldModified" Unchecked="OnFieldModified" />
+
+                        <MenuFlyoutSeparator Margin="0,4" />
+                        <TextBlock x:Uid="ProfHotFolderHeading" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                        <CheckBox x:Name="HotFolderEnabledCheck" x:Uid="ProfHotFolderEnable"
+                                  Checked="OnHotFolderToggle" Unchecked="OnHotFolderToggle" />
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="HotFolderPathBox" x:Uid="ProfHotFolderPath" TextChanged="OnFieldModified" />
+                            <Button x:Name="HotFolderBrowseBtn" x:Uid="ProfBrowseFolderBtn" Grid.Column="1" Content="…"
+                                    VerticalAlignment="Bottom" MinHeight="32" Click="OnBrowseHotFolder" />
+                        </Grid>
                     </StackPanel>
 
                     <!-- 4. PDF (General + AES Security with ISO 19005 conflict rule) -->
@@ -193,6 +207,8 @@
                                               SelectionChanged="OnFieldSelectionChanged" />
                                     <ComboBox x:Name="PdfColorModelCombo" x:Uid="ProfPdfColorModel" HorizontalAlignment="Stretch" DisplayMemberPath="Label"
                                               SelectionChanged="OnFieldSelectionChanged" />
+                                    <CheckBox x:Name="PdfNormalizeA4Check" x:Uid="ProfPdfNormalizeA4"
+                                              Checked="OnFieldModified" Unchecked="OnFieldModified" />
                                 </StackPanel>
                             </PivotItem>
                             <PivotItem x:Uid="ProfPdfTabSecurity">
@@ -238,6 +254,8 @@
                         <CheckBox x:Name="OcrEnabledCheck" x:Uid="ProfOcrEnable"
                                   Checked="OnOcrToggle" Unchecked="OnOcrToggle" />
                         <CheckBox x:Name="OcrSkipTextCheck" x:Uid="ProfOcrSkipText"
+                                  Checked="OnFieldModified" Unchecked="OnFieldModified" />
+                        <CheckBox x:Name="OcrAccurateAlignmentCheck" x:Uid="ProfOcrAccurateAlignment"
                                   Checked="OnFieldModified" Unchecked="OnFieldModified" />
                         <TextBox x:Name="OcrLangBox" x:Uid="ProfOcrLang" MaxLength="35" TextChanged="OnFieldTextChanged" />
                         <TextBlock x:Uid="ProfOcrHint" TextWrapping="Wrap"

@@ -84,6 +84,22 @@ public static class TemplateEngine
         catch (Exception) { return null; }
     }
 
+    /// <summary>
+    /// True if <paramref name="hotFolderPath"/> is identical to or nested inside <paramref name="outputFolderPath"/>
+    /// (or vice versa), which would cause an infinite conversion loop.
+    /// </summary>
+    public static bool IsHotFolderOutputConflict(string? hotFolderPath, string? outputFolderPath)
+    {
+        var hot = ResolveFolder(hotFolderPath, new TemplateContext("Sample"));
+        var outDir = ResolveFolder(outputFolderPath, new TemplateContext("Sample"));
+        if (hot is null || outDir is null) return false;
+
+        var hNorm = hot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var oNorm = outDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        return hNorm.StartsWith(oNorm, StringComparison.OrdinalIgnoreCase)
+            || oNorm.StartsWith(hNorm, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string SanitizeFolderToken(string value)
     {
         var invalid = Path.GetInvalidFileNameChars();

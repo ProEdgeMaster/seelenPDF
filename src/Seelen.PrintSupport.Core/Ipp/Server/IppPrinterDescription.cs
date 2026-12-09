@@ -35,11 +35,15 @@ public static class IppPrinterDescription
         static IppValue[] Kw(params string[] v) => [.. v.Select(IppValues.Keyword)];
         static IppValue[] En(params int[] v) => [.. v.Select(IppValues.Enum)];
 
-        // media sizes are in hundredths of a millimetre
+        // media sizes are in hundredths of a millimetre; virtual PDF printer has zero physical margins
         static IppValue Media(int x, int y) => IppValues.Collection(
             A("media-size", IppValues.Collection(
                 A("x-dimension", IppValues.Integer(x)),
-                A("y-dimension", IppValues.Integer(y)))));
+                A("y-dimension", IppValues.Integer(y)))),
+            A("media-bottom-margin", IppValues.Integer(0)),
+            A("media-left-margin", IppValues.Integer(0)),
+            A("media-right-margin", IppValues.Integer(0)),
+            A("media-top-margin", IppValues.Integer(0)));
 
         return
         [
@@ -88,15 +92,27 @@ public static class IppPrinterDescription
             A("finishings-default", IppValues.Enum(3)),
             A("number-up-supported", IppValues.Integer(1)),
             A("number-up-default", IppValues.Integer(1)),
-            A("printer-resolution-supported", IppValues.ResolutionDpi(600, 600)),
-            A("printer-resolution-default", IppValues.ResolutionDpi(600, 600)),
-            A("media-supported", Kw("iso_a4_210x297mm", "na_letter_8.5x11in")),
+            A("printer-resolution-supported",
+                IppValues.ResolutionDpi(150, 150),
+                IppValues.ResolutionDpi(300, 300),
+                IppValues.ResolutionDpi(600, 600)),
+            A("printer-resolution-default", IppValues.ResolutionDpi(300, 300)),
+            A("media-supported", Kw(
+                "iso_a4_210x297mm", "iso_a3_297x420mm", "iso_a5_148x210mm",
+                "na_letter_8.5x11in", "na_legal_8.5x14in", "na_ledger_11x17in")),
             A("media-default", IppValues.Keyword("iso_a4_210x297mm")),
-            A("media-ready", Kw("iso_a4_210x297mm", "na_letter_8.5x11in")),
+            A("media-ready", Kw(
+                "iso_a4_210x297mm", "iso_a3_297x420mm", "iso_a5_148x210mm",
+                "na_letter_8.5x11in", "na_legal_8.5x14in", "na_ledger_11x17in")),
             A("media-col-default", Media(21000, 29700)),
-            A("media-col-ready", Media(21000, 29700), Media(21590, 27940)),
-            A("media-col-database", Media(21000, 29700), Media(21590, 27940)),
-            A("media-col-supported", Kw("media-size")),
+            A("media-col-ready",
+                Media(21000, 29700), Media(29700, 42000), Media(14800, 21000),
+                Media(21590, 27940), Media(21590, 35560), Media(27940, 43180)),
+            A("media-col-database",
+                Media(21000, 29700), Media(29700, 42000), Media(14800, 21000),
+                Media(21590, 27940), Media(21590, 35560), Media(27940, 43180)),
+            A("media-col-supported", Kw(
+                "media-size", "media-bottom-margin", "media-left-margin", "media-right-margin", "media-top-margin")),
             A("pages-per-minute", IppValues.Integer(60)),
             A("pages-per-minute-color", IppValues.Integer(60)),
         ];

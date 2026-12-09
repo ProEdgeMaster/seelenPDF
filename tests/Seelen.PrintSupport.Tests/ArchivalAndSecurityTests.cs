@@ -152,6 +152,63 @@ public sealed class ArchivalAndSecurityTests
         Assert.Equal([ProgressStage.Ocr, ProgressStage.Archiving, ProgressStage.Metadata], stages);
     }
 
+    [Theory]
+    [InlineData(PdfALevel.PdfA3u, PdfALevel.PdfA3b, "PDF/A-3b")]
+    [InlineData(PdfALevel.PdfA2u, PdfALevel.PdfA2b, "PDF/A-2b")]
+    public async Task SaveCoordinator_WhenPdfAULevelFails_FallsBackToBAndSetsNotice(
+        PdfALevel requested,
+        PdfALevel expectedFallback,
+        string expectedLabel)
+    {
+        using var dir = new TempDir("SeelenPdfAUFallback_");
+        var pendingDir = Path.Combine(dir.Path, "pending");
+        Directory.CreateDirectory(pendingDir);
+        var pendingPath = Path.Combine(pendingDir, "job.pdf");
+        await File.WriteAllBytesAsync(pendingPath, TestData.CreatePdf(1));
+        var staged = await PdfStager.SealPdfAsync(pendingPath, CancellationToken.None);
+
+        var outDir = Path.Combine(dir.Path, "out");
+        var profileStore = new FileProfileStore(Path.Combine(dir.Path, "profiles.json"));
+        var profileU = PrintProfile.CreateDefault(requested.ToString()) with
+        {
+            Id = "pdfa-u",
+            IsBuiltIn = false,
+            Save = new SaveProfileOptions(ShowProgress: false, SkipDetailsWindow: true, FileNameTemplate: "fallback_test"),
+            AutoSave = new AutoSaveProfileOptions(Enabled: true, UniqueFilenamesOnly: true, TargetFolderTemplate: outDir),
+            Pdf = new PdfGeneralOptions(PdfA: true, requested),
+        };
+        profileStore.Save(new PrintProfileSet("pdfa-u", [PrintProfile.CreateDefault(), profileU]));
+
+        var archiver = new RejectUAcceptBArchiver();
+        var outcome = await SaveCoordinator.SaveAsync(
+            new DummyPrompter(),
+            "UnicodeCheck",
+            staged,
+            CancellationToken.None,
+            settingsStore: new MemSettings(new SeelenSettings(ApplyMetadata: false)),
+            archiver: archiver,
+            profileStore: profileStore);
+
+        Assert.True(outcome.Saved);
+        Assert.Equal([requested, expectedFallback], archiver.RequestedLevels);
+        Assert.NotNull(outcome.Notice);
+        Assert.Contains(expectedLabel, outcome.Notice);
+    }
+
+    private sealed class RejectUAcceptBArchiver : IPdfArchiver
+    {
+        public List<PdfALevel> RequestedLevels { get; } = [];
+
+        public Task<PdfArchiveResult> ArchiveAsync(string input, string output, PdfALevel level, CancellationToken ct)
+        {
+            RequestedLevels.Add(level);
+            if (PdfALevels.Conformance(level) == "U")
+                return Task.FromResult(PdfArchiveResult.NotApplied("some text has no Unicode mapping"));
+            File.Copy(input, output, overwrite: true);
+            return Task.FromResult(PdfArchiveResult.Done(PdfaEngine.IText));
+        }
+    }
+
     private sealed class StageRecordingPresenter(List<ProgressStage> stages) : IProgressPresenter
     {
         public void ShowOrUpdate(JobProgress progress, Action onCancelRequested) => stages.Add(progress.Stage);
