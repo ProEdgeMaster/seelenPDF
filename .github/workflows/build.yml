@@ -50,7 +50,7 @@ jobs:
 
       - name: Cache Ghostscript
         id: gs-cache
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: third_party/ghostscript
           key: ghostscript-${{ env.GS_VERSION }}-${{ env.GS_SHA256 }}
