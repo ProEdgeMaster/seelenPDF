@@ -4,7 +4,7 @@
     <RootNamespace>Seelen.PrintSupport.Core</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="itext" Version="9.8.1.1" />
+    <PackageReference Include="itext" Version="9.8.2" />
     <PackageReference Include="itext.bouncy-castle-adapter" Version="9.8.1.1" />
     <!-- Pkcs is only used by iText's signature module (unused here) and ships the same DLL twice, which MSIX rejects. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" ExcludeAssets="runtime" />
